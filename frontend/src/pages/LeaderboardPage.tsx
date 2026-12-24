@@ -4,7 +4,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { LeaderboardEntry, Race, PredictionResult, SeasonInfo } from '../api/client';
 import { api } from '../api/client';
-import FacebookIcon from '../components/common/FacebookIcon';
+import LoginButton from '../components/common/LoginButton';
 import PositionChangeIndicator from '../components/prediction/PositionChangeIndicator';
 import ChampionHero from '../components/leaderboard/ChampionHero';
 import type { ChampionEntry } from '../components/leaderboard/ChampionHero';
@@ -14,7 +14,7 @@ type ViewMode = 'season' | 'race';
 
 const LeaderboardPage: React.FC = () => {
   const { t } = useLanguage();
-  const { user, login, isLoading: isLoadingAuth } = useAuth();
+  const { user, isLoading: isLoadingAuth } = useAuth();
   const [viewMode, setViewMode] = useState<ViewMode>('season');
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
 
@@ -94,10 +94,7 @@ const LeaderboardPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <button onClick={login} className="btn btn-primary inline-flex items-center">
-            <FacebookIcon className="w-4 h-4 mr-2" />
-            {t('predict.loginFacebook')}
-          </button>
+          <LoginButton className="btn btn-primary inline-flex items-center" />
         </div>
       </div>
     );

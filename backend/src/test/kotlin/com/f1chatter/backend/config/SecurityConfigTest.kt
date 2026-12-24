@@ -150,4 +150,65 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/stats/user-comparison").contextPath("/api"))
             .andExpect(status().isUnauthorized)
     }
+
+    // ===== Email sign-in endpoints, which have to be reachable without a token =====
+
+    @Test
+    fun `POST auth register is reachable without authentication`() {
+        // An empty body is used on purpose: a 400 from bean validation proves
+        // the request reached the controller rather than being turned away by
+        // the filter chain, without creating an account as a side effect.
+        mockMvc.perform(
+            post("/api/auth/register").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `POST auth login is reachable without authentication`() {
+        mockMvc.perform(
+            post("/api/auth/login").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `POST auth forgot-password is reachable without authentication`() {
+        mockMvc.perform(
+            post("/api/auth/forgot-password").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `POST auth reset-password is reachable without authentication`() {
+        mockMvc.perform(
+            post("/api/auth/reset-password").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `POST auth verify-email is reachable without authentication`() {
+        mockMvc.perform(
+            post("/api/auth/verify-email").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `GET auth user still requires authentication`() {
+        mockMvc.perform(get("/api/auth/user").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
+    }
 }

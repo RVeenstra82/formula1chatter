@@ -111,7 +111,14 @@ test.describe('Accessibility', () => {
     await expect(nlButton).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('keyboard focus reaches the navigation', async ({ page }) => {
+  test('keyboard focus reaches the navigation', async ({ page, browserName }) => {
+    // Headless WebKit does not move focus on Tab at all — probing six presses
+    // in a row leaves document.activeElement on <body>. Safari gates tabbing
+    // to anything but form controls behind the "Full Keyboard Access" setting,
+    // which Playwright cannot switch on, so on WebKit this asserts the
+    // browser's preferences rather than our markup. CI runs chromium.
+    test.skip(browserName === 'webkit', 'WebKit needs Full Keyboard Access for Tab navigation');
+
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 

@@ -1,14 +1,19 @@
 import { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { apiClient } from '../api/client';
-import type { User } from '../api/client';
+import type { AuthResponse, User } from '../api/client';
 import { api } from '../api/client';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   error: Error | null;
-  login: () => void;
+  /** Starts the Facebook OAuth handshake by leaving the SPA. */
+  loginWithFacebook: () => void;
+  /** Signs in with an email address and password. Throws on bad credentials. */
+  loginWithEmail: (email: string, password: string) => Promise<void>;
+  /** Stores a session the backend handed back (e.g. after email verification). */
+  applySession: (auth: AuthResponse) => void;
   logout: () => void;
 }
 
@@ -87,10 +92,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkUserStatus();
   }, []);
 
-  const login = useCallback(() => {
+  const loginWithFacebook = useCallback(() => {
     // Redirect to Facebook login
     window.location.href = `${apiClient.defaults.baseURL}/oauth2/authorization/facebook`;
   }, []);
+
+  const applySession = useCallback((auth: AuthResponse) => {
+    localStorage.setItem('authToken', auth.token);
+    localStorage.setItem('user', JSON.stringify(auth.user));
+    setUser(auth.user);
+  }, []);
+
+  const loginWithEmail = useCallback(
+    async (email: string, password: string) => {
+      // Deliberately not wrapped in try/catch: the form needs the rejection to
+      // tell "wrong password" apart from "address not confirmed yet".
+      const auth = await api.loginWithEmail(email, password);
+      applySession(auth);
+    },
+    [applySession]
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -117,10 +138,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isLoading,
       error,
-      login,
+      loginWithFacebook,
+      loginWithEmail,
+      applySession,
       logout,
     }),
-    [user, isLoading, error, login, logout]
+    [user, isLoading, error, loginWithFacebook, loginWithEmail, applySession, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

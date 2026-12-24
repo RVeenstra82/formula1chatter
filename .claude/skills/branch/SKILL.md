@@ -39,6 +39,13 @@ Branch names are **always entirely lowercase** and take the form `<prefix>/<keba
 4. Create and switch to the branch from `origin/main`: `git checkout -b <branch-name> origin/main`
 5. Confirm success and show the branch name.
 
+## Working in an Orca worktree
+
+Orca names its worktree branches `<GitHubUser>/<Worktree-Name>` (e.g.
+`RVeenstra82/Register-and-login`), which does not follow this convention. When a task starts on a
+branch like that, say so and offer `git branch -m <new-name>` before the first push — renaming
+after a PR is open is a good deal more work.
+
 ## Output
 - Show the new branch name
 - Remind the user: "When done, commit your changes and I can create a PR to main."

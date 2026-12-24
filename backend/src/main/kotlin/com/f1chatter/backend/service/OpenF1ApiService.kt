@@ -1,5 +1,6 @@
 package com.f1chatter.backend.service
 
+import com.f1chatter.backend.model.Constructor
 import com.f1chatter.backend.model.Driver
 import com.f1chatter.backend.repository.ConstructorRepository
 import com.f1chatter.backend.repository.DriverRepository
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.client.RestTemplate
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.text.Normalizer
 import java.time.LocalDate
 
 @Service
@@ -176,16 +178,28 @@ class OpenF1ApiService(
 
     /**
      * Fetch actual participating drivers for a given date (race day) from OpenF1.
-     * This uses the date filter which reflects drivers present that day.
-     * Also creates unknown drivers in DB and sets profile pictures.
+     * This uses the date filter which reflects drivers present that day, so it picks up
+     * stand-in drivers that the season-long Jolpica line-up does not know about yet.
      */
     fun fetchActiveDriversForDate(
         date: LocalDate,
         constructorRepository: ConstructorRepository
     ): List<Driver> = fetchActiveDrivers("$baseUrl/drivers?date=$date", constructorRepository)
 
+    /**
+     * Maps an OpenF1 /drivers response onto our Driver entities.
+     *
+     * Matching an OpenF1 driver onto an existing row matters a lot: race results are stored
+     * under Jolpica's driverId, so every driver we fail to recognise becomes a duplicate row
+     * with an id that can never match a result, and predictions on it silently score zero.
+     */
     private fun fetchActiveDrivers(url: String, constructorRepository: ConstructorRepository): List<Driver> {
         val response = makeApiRequest(url, List::class.java) ?: return emptyList()
+
+        // Load once: this runs per request on race day and the table is small. Drivers we
+        // create are appended, because OpenF1 lists a driver once per session.
+        val knownDrivers = driverRepository.findAll().toMutableList()
+        val constructors = constructorRepository.findAll().toList()
 
         val seenDriverIds = mutableSetOf<String>()
         val participants = mutableListOf<Driver>()
@@ -194,8 +208,9 @@ class OpenF1ApiService(
             val map = item as? Map<*, *> ?: return@forEach
             val firstName = map["first_name"]?.toString()?.trim() ?: return@forEach
             val lastName = map["last_name"]?.toString()?.trim() ?: return@forEach
+            if (firstName.isBlank() || lastName.isBlank()) return@forEach
 
-            val driver = findOrCreateDriver(map, firstName, lastName, constructorRepository)
+            val driver = findOrCreateDriver(map, firstName, lastName, knownDrivers, constructors)
 
             if (seenDriverIds.add(driver.id)) {
                 participants.add(driver)
@@ -209,25 +224,30 @@ class OpenF1ApiService(
         map: Map<*, *>,
         firstName: String,
         lastName: String,
-        constructorRepository: ConstructorRepository
+        knownDrivers: MutableList<Driver>,
+        constructors: List<Constructor>
     ): Driver {
-        // Compute a stable id candidate based on Ergast-like pattern
-        val candidateId = (firstName.take(1) + lastName).lowercase()
+        val teamName = map["team_name"]?.toString()
+        val code = map["name_acronym"]?.toString()
+            ?: map["broadcast_name"]?.toString()?.take(DRIVER_CODE_LENGTH).orEmpty()
 
-        // Try to find existing driver (prefer name match to avoid duplicate IDs)
-        val existing = driverRepository.findByGivenNameIgnoreCaseAndFamilyNameIgnoreCase(firstName, lastName)
-            ?: driverRepository.findById(candidateId).orElse(null)
-
+        val existing = resolveDriver(firstName, lastName, code, knownDrivers)
         if (existing != null) {
-            backfillProfilePicture(existing)
+            backfillFromSession(existing, teamName, constructors)
             return existing
         }
 
-        val teamName = map["team_name"]?.toString()
+        // Ergast-style id as the closest guess; warn loudly because a guessed id that differs
+        // from Jolpica's means predictions on this driver will not score.
+        val newId = "${normalizeName(firstName)}_${normalizeName(lastName)}"
+        logger.warn {
+            "Creating driver '$firstName $lastName' with generated id '$newId' from OpenF1; " +
+                "it is not in the Jolpica line-up, so scoring may not match until the driver sync picks it up"
+        }
+
         val driver = Driver(
-            id = candidateId,
-            code = map["name_acronym"]?.toString()
-                ?: map["broadcast_name"]?.toString()?.take(DRIVER_CODE_LENGTH).orEmpty(),
+            id = newId,
+            code = code,
             // we store the current number as fallback; may be null
             permanentNumber = map["driver_number"]?.toString(),
             givenName = firstName,
@@ -236,26 +256,129 @@ class OpenF1ApiService(
             nationality = map["country_code"]?.toString().orEmpty(),
             url = ""
         )
-
-        // Attach constructor by name if exists
-        if (!teamName.isNullOrBlank()) {
-            constructorRepository.findByNameIgnoreCase(teamName)?.let { driver.constructor = it }
-        }
-
-        // Fetch headshot immediately
+        driver.constructor = resolveConstructor(teamName, constructors)
         driver.profilePictureUrl = fetchDriverHeadshotUrl(driver)
 
-        return driverRepository.save(driver)
+        val saved = driverRepository.save(driver)
+        knownDrivers.add(saved)
+        return saved
     }
 
-    private fun backfillProfilePicture(driver: Driver) {
-        if (!driver.profilePictureUrl.isNullOrBlank()) return
+    /**
+     * Fills in what only this weekend's session data can tell us about a driver we already
+     * know: a stand-in sits in our table as a reserve without a team, and OpenF1 knows who
+     * they are driving for. An already known team is never overwritten.
+     */
+    private fun backfillFromSession(driver: Driver, teamName: String?, constructors: List<Constructor>) {
+        var dirty = false
 
-        val headUrl = fetchDriverHeadshotUrl(driver)
-        if (!headUrl.isNullOrBlank()) {
-            driver.profilePictureUrl = headUrl
+        if (driver.constructor == null) {
+            val constructor = resolveConstructor(teamName, constructors)
+            if (constructor != null) {
+                driver.constructor = constructor
+                dirty = true
+            }
+        }
+
+        if (driver.profilePictureUrl.isNullOrBlank()) {
+            val headUrl = fetchDriverHeadshotUrl(driver)
+            if (!headUrl.isNullOrBlank()) {
+                driver.profilePictureUrl = headUrl
+                dirty = true
+            }
+        }
+
+        if (dirty) {
             driverRepository.save(driver)
         }
+    }
+
+    /**
+     * Finds the stored driver an OpenF1 entry refers to, tolerating the spelling differences
+     * between the two APIs: OpenF1 drops diacritics ("Hulkenberg" vs "Hülkenberg") and uses
+     * short given names ("Kimi" vs "Andrea Kimi").
+     */
+    private fun resolveDriver(
+        firstName: String,
+        lastName: String,
+        code: String,
+        knownDrivers: List<Driver>
+    ): Driver? =
+        driverRepository.findByGivenNameIgnoreCaseAndFamilyNameIgnoreCase(firstName, lastName)
+            ?: matchOnFamilyName(firstName, lastName, knownDrivers)
+            ?: matchOnCode(code, knownDrivers)
+
+    /** Matches on the accent-stripped family name, falling back on the given names. */
+    private fun matchOnFamilyName(firstName: String, lastName: String, knownDrivers: List<Driver>): Driver? {
+        val familyKey = normalizeName(lastName)
+        val sameFamily = knownDrivers.filter { normalizeName(it.familyName) == familyKey }
+
+        if (sameFamily.size == 1) return sameFamily.first()
+
+        // Two Leclercs on the grid: pick the one whose given names overlap.
+        val tokens = givenNameTokens(firstName)
+        val byGivenName = sameFamily.filter { givenNameTokens(it.givenName).intersect(tokens).isNotEmpty() }
+        return if (byGivenName.isEmpty()) null else preferApiSourced(byGivenName)
+    }
+
+    /** A driver code is unique within a season, so an unambiguous hit is a safe last resort. */
+    private fun matchOnCode(code: String, knownDrivers: List<Driver>): Driver? {
+        if (code.isBlank()) return null
+        return knownDrivers.singleOrNull { it.code.equals(code, ignoreCase = true) }
+    }
+
+    /**
+     * Prefers a row that came from Jolpica (those always carry a date of birth) over one we
+     * created ourselves from OpenF1, so we collapse onto the id that results use.
+     */
+    private fun preferApiSourced(candidates: List<Driver>): Driver =
+        candidates.firstOrNull { it.dateOfBirth.isNotBlank() } ?: candidates.first()
+
+    /**
+     * Resolves an OpenF1 team name onto a stored constructor. The two APIs disagree on team
+     * naming ("Red Bull Racing" vs "Red Bull", "Racing Bulls" vs "RB F1 Team"), so compare on a
+     * canonical key and fall back to an explicit alias table.
+     */
+    private fun resolveConstructor(teamName: String?, constructors: List<Constructor>): Constructor? {
+        if (teamName.isNullOrBlank()) return null
+
+        constructors.firstOrNull { it.name.equals(teamName, ignoreCase = true) }?.let { return it }
+
+        val key = canonicalTeamKey(teamName)
+        val wanted = TEAM_ALIASES[key] ?: key
+
+        val match = constructors.firstOrNull {
+            canonicalTeamKey(it.name) == wanted || canonicalTeamKey(it.id) == wanted
+        }
+
+        if (match == null) {
+            logger.warn { "Could not match OpenF1 team '$teamName' (key '$wanted') to a known constructor" }
+        }
+        return match
+    }
+
+    /** Lowercases and strips accents and punctuation so names compare across both APIs. */
+    private fun normalizeName(value: String): String =
+        stripAccents(value).replace(NON_ALPHANUMERIC, "")
+
+    private fun givenNameTokens(value: String): Set<String> =
+        stripAccents(value).split(NON_ALPHANUMERIC).filter { it.isNotBlank() }.toSet()
+
+    private fun stripAccents(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFD)
+            .replace(DIACRITICS, "")
+            .lowercase()
+
+    /**
+     * Drops the marketing suffixes teams carry in one API but not the other:
+     * "Haas F1 Team" -> "haas", "Red Bull Racing" -> "redbull", "Alpine F1 Team" -> "alpine".
+     */
+    private fun canonicalTeamKey(value: String): String {
+        var tokens = stripAccents(value).split(NON_ALPHANUMERIC).filter { it.isNotBlank() }
+        while (tokens.size > 1 && tokens.last() in TEAM_SUFFIXES) {
+            tokens = tokens.dropLast(1)
+        }
+        return tokens.joinToString("")
     }
 
     /**
@@ -288,5 +411,20 @@ class OpenF1ApiService(
 
         /** OpenF1 broadcast names fall back to a three-letter code. */
         const val DRIVER_CODE_LENGTH = 3
+
+        val DIACRITICS = "\\p{M}".toRegex()
+        val NON_ALPHANUMERIC = "[^a-z0-9]+".toRegex()
+
+        /** Trailing words that one API carries and the other does not. */
+        val TEAM_SUFFIXES = setOf("f1", "team", "racing")
+
+        /** Teams the two APIs name so differently that normalising is not enough. */
+        val TEAM_ALIASES = mapOf(
+            "racingbulls" to "rb",
+            "visacashapprb" to "rb",
+            "alphatauri" to "rb",
+            "kicksauber" to "sauber",
+            "stake" to "sauber"
+        )
     }
 }

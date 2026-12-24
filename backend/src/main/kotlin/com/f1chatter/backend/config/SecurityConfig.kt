@@ -10,6 +10,8 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
@@ -36,6 +38,17 @@ class SecurityConfig(
             // Matchers use servlet-relative paths (context-path /api is stripped)
             .authorizeHttpRequests { auth ->
                 auth
+                    // Email sign-in and recovery: reachable without a token by
+                    // definition, and each one rate-limited in the service layer.
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/auth/register",
+                        "/auth/login",
+                        "/auth/verify-email",
+                        "/auth/resend-verification",
+                        "/auth/forgot-password",
+                        "/auth/reset-password"
+                    ).permitAll()
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
                     .requestMatchers("/sprint-predictions/user/**").authenticated()
@@ -91,6 +104,15 @@ class SecurityConfig(
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.writer.write("""{"error":"Not authenticated. Please use a JWT token for API requests."}""")
     }
+
+    /**
+     * BCrypt at the Spring Security default strength (10). It is deliberately
+     * slow and salts every hash, so a stolen `users` table cannot be run
+     * through a rainbow table, and raising the cost later only means raising
+     * this number — existing hashes carry their own strength.
+     */
+    @Bean
+    fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
 
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {

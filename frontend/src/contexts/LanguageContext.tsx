@@ -351,6 +351,73 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.brand': 'Chatter Championship',
     'nav.brandShort': 'Chatter',
 
+    // Authentication
+    'auth.loginOrRegister': 'Login or register',
+    'auth.login.title': 'Login',
+    'auth.login.subtitle': 'Sign in with your email address, or use Facebook.',
+    'auth.email': 'Email address',
+    'auth.password': 'Password',
+    'auth.name': 'Name',
+    'auth.namePlaceholder': 'The name shown on the leaderboard',
+    'auth.signIn': 'Sign in',
+    'auth.signingIn': 'Signing in...',
+    'auth.forgotPassword': 'Forgot your password?',
+    'auth.noAccount': "Don't have an account yet?",
+    'auth.createAccount': 'Create an account',
+    'auth.haveAccount': 'Already have an account?',
+    'auth.or': 'or',
+    'auth.backToLogin': 'Back to login',
+
+    'auth.register.title': 'Create an account',
+    'auth.register.subtitle': 'No Facebook needed — an email address is enough.',
+    'auth.confirmPassword': 'Repeat password',
+    'auth.passwordHint': 'At least 10 characters. Length beats complexity.',
+    'auth.acceptPrivacyBefore': 'I have read the ',
+    'auth.acceptPrivacyLink': 'privacy statement',
+    'auth.acceptPrivacyAfter': ' and agree to it.',
+    'auth.privacyNote':
+      'We store your name, email address and a hashed password. Your email address is only used to confirm your account and to reset your password — never for anything else, and never shared. You can delete your account and all its data at any time from your profile.',
+    'auth.submitRegister': 'Create account',
+    'auth.registering': 'Creating account...',
+
+    'auth.checkMailbox.title': 'Check your mailbox',
+    'auth.checkMailbox.body':
+      'If this email address can be used, a message with a confirmation link is on its way. The link is valid for 24 hours.',
+    'auth.resend': 'Send the link again',
+    'auth.resending': 'Sending...',
+    'auth.resent': 'If this email address can be used, a new link is on its way.',
+
+    'auth.verify.title': 'Confirming your email address',
+    'auth.verify.verifying': 'One moment...',
+    'auth.verify.success': 'Your email address is confirmed. You are signed in.',
+    'auth.verify.failed': 'This link is invalid or has expired.',
+    'auth.verify.failedHint': 'Request a new link from the login page.',
+    'auth.verify.missingToken': 'This link is incomplete. Open the link from the email again.',
+    'auth.verify.continue': 'Continue',
+
+    'auth.forgot.title': 'Forgot your password',
+    'auth.forgot.subtitle':
+      "Enter your email address and we'll send you a link to set a new password.",
+    'auth.forgot.submit': 'Send link',
+    'auth.forgot.sent':
+      'If this email address can be used, a message with a reset link is on its way. The link is valid for one hour.',
+
+    'auth.reset.title': 'Choose a new password',
+    'auth.reset.newPassword': 'New password',
+    'auth.reset.submit': 'Save password',
+    'auth.reset.saving': 'Saving...',
+    'auth.reset.success': 'Your password has been changed. You can sign in now.',
+
+    'auth.error.invalidCredentials': 'Email address or password is incorrect.',
+    'auth.error.emailNotVerified':
+      'Confirm your email address first. Use the link in the email we sent you.',
+    'auth.error.invalidToken': 'This link is invalid or has expired.',
+    'auth.error.tooManyAttempts': 'Too many attempts. Try again in a few minutes.',
+    'auth.error.passwordMismatch': 'The two passwords are not the same.',
+    'auth.error.passwordTooShort': 'Use at least 10 characters.',
+    'auth.error.acceptPrivacy': 'You can only register if you agree to the privacy statement.',
+    'auth.error.generic': 'Something went wrong. Try again.',
+
     // Footer
     'footer.privacyPolicy': 'Privacy Policy',
     'footer.dataDeletion': 'Data Deletion',
@@ -759,6 +826,74 @@ const translations: Record<Language, Record<string, string>> = {
     'nav.loginWithFacebook': 'Inloggen met Facebook',
     'nav.brand': 'Chatter Kampioenschap',
     'nav.brandShort': 'Chatter',
+
+    // Authenticatie
+    'auth.loginOrRegister': 'Inloggen of registreren',
+    'auth.login.title': 'Inloggen',
+    'auth.login.subtitle': 'Log in met je e-mailadres, of gebruik Facebook.',
+    'auth.email': 'E-mailadres',
+    'auth.password': 'Wachtwoord',
+    'auth.name': 'Naam',
+    'auth.namePlaceholder': 'De naam die op de ranglijst komt te staan',
+    'auth.signIn': 'Inloggen',
+    'auth.signingIn': 'Bezig met inloggen...',
+    'auth.forgotPassword': 'Wachtwoord vergeten?',
+    'auth.noAccount': 'Nog geen account?',
+    'auth.createAccount': 'Account aanmaken',
+    'auth.haveAccount': 'Heb je al een account?',
+    'auth.or': 'of',
+    'auth.backToLogin': 'Terug naar inloggen',
+
+    'auth.register.title': 'Account aanmaken',
+    'auth.register.subtitle': 'Facebook is niet nodig — een e-mailadres is genoeg.',
+    'auth.confirmPassword': 'Wachtwoord herhalen',
+    'auth.passwordHint': 'Minimaal 10 tekens. Lengte telt zwaarder dan ingewikkeldheid.',
+    'auth.acceptPrivacyBefore': 'Ik heb de ',
+    'auth.acceptPrivacyLink': 'privacyverklaring',
+    'auth.acceptPrivacyAfter': ' gelezen en ga ermee akkoord.',
+    'auth.privacyNote':
+      'We bewaren je naam, e-mailadres en een versleuteld wachtwoord. Je e-mailadres gebruiken we alleen om je account te bevestigen en je wachtwoord te herstellen — nergens anders voor, en we delen het niet. Je kunt je account en alle gegevens op elk moment vanaf je profiel verwijderen.',
+    'auth.submitRegister': 'Account aanmaken',
+    'auth.registering': 'Bezig met aanmaken...',
+
+    'auth.checkMailbox.title': 'Kijk in je mailbox',
+    'auth.checkMailbox.body':
+      'Als dit e-mailadres bruikbaar is, is er een bericht met een bevestigingslink onderweg. De link is 24 uur geldig.',
+    'auth.resend': 'Stuur de link opnieuw',
+    'auth.resending': 'Bezig met versturen...',
+    'auth.resent': 'Als dit e-mailadres bruikbaar is, is er een nieuwe link onderweg.',
+
+    'auth.verify.title': 'E-mailadres bevestigen',
+    'auth.verify.verifying': 'Een moment...',
+    'auth.verify.success': 'Je e-mailadres is bevestigd. Je bent ingelogd.',
+    'auth.verify.failed': 'Deze link is ongeldig of verlopen.',
+    'auth.verify.failedHint': 'Vraag een nieuwe link aan via de inlogpagina.',
+    'auth.verify.missingToken': 'Deze link is niet compleet. Open de link uit de e-mail opnieuw.',
+    'auth.verify.continue': 'Verder',
+
+    'auth.forgot.title': 'Wachtwoord vergeten',
+    'auth.forgot.subtitle':
+      'Vul je e-mailadres in, dan sturen we je een link om een nieuw wachtwoord in te stellen.',
+    'auth.forgot.submit': 'Stuur link',
+    'auth.forgot.sent':
+      'Als dit e-mailadres bruikbaar is, is er een bericht met een herstellink onderweg. De link is een uur geldig.',
+
+    'auth.reset.title': 'Kies een nieuw wachtwoord',
+    'auth.reset.newPassword': 'Nieuw wachtwoord',
+    'auth.reset.submit': 'Wachtwoord opslaan',
+    'auth.reset.saving': 'Bezig met opslaan...',
+    'auth.reset.success': 'Je wachtwoord is gewijzigd. Je kunt nu inloggen.',
+
+    'auth.error.invalidCredentials': 'E-mailadres of wachtwoord klopt niet.',
+    'auth.error.emailNotVerified':
+      'Bevestig eerst je e-mailadres. Gebruik de link uit de e-mail die we je stuurden.',
+    'auth.error.invalidToken': 'Deze link is ongeldig of verlopen.',
+    'auth.error.tooManyAttempts': 'Te veel pogingen. Probeer het over een paar minuten opnieuw.',
+    'auth.error.passwordMismatch': 'De twee wachtwoorden zijn niet hetzelfde.',
+    'auth.error.passwordTooShort': 'Gebruik minimaal 10 tekens.',
+    'auth.error.acceptPrivacy':
+      'Je kunt alleen registreren als je akkoord gaat met de privacyverklaring.',
+    'auth.error.generic': 'Er ging iets mis. Probeer het opnieuw.',
 
     // Footer
     'footer.privacyPolicy': 'Privacybeleid',

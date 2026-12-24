@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { Race } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
-import FacebookIcon from '../components/common/FacebookIcon';
+import LoginButton from '../components/common/LoginButton';
 import { useLanguage } from '../contexts/LanguageContext';
 import PredictionForm from '../components/prediction/PredictionForm';
 import DriverSelect from '../components/prediction/DriverSelect';
@@ -19,7 +19,7 @@ import {
 const PredictionPage: React.FC = () => {
   const { raceId } = useParams<{ raceId: string }>();
   const navigate = useNavigate();
-  const { user, login, isLoading: isLoadingAuth } = useAuth();
+  const { user, isLoading: isLoadingAuth } = useAuth();
   const { t, language } = useLanguage();
   const [timeRemaining, setTimeRemaining] = useState<string>('');
 
@@ -152,10 +152,7 @@ const PredictionPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <button onClick={login} className="btn btn-primary inline-flex items-center">
-            <FacebookIcon className="w-4 h-4 mr-2" />
-            {t('predict.loginFacebook')}
-          </button>
+          <LoginButton className="btn btn-primary inline-flex items-center" />
         </div>
       </div>
     );

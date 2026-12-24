@@ -303,28 +303,28 @@ class OpenF1ApiService(
         lastName: String,
         code: String,
         knownDrivers: List<Driver>
-    ): Driver? {
+    ): Driver? =
         driverRepository.findByGivenNameIgnoreCaseAndFamilyNameIgnoreCase(firstName, lastName)
-            ?.let { return it }
+            ?: matchOnFamilyName(firstName, lastName, knownDrivers)
+            ?: matchOnCode(code, knownDrivers)
 
+    /** Matches on the accent-stripped family name, falling back on the given names. */
+    private fun matchOnFamilyName(firstName: String, lastName: String, knownDrivers: List<Driver>): Driver? {
         val familyKey = normalizeName(lastName)
         val sameFamily = knownDrivers.filter { normalizeName(it.familyName) == familyKey }
 
         if (sameFamily.size == 1) return sameFamily.first()
 
-        if (sameFamily.size > 1) {
-            // Two Leclercs on the grid: pick the one whose given names overlap.
-            val tokens = givenNameTokens(firstName)
-            val byGivenName = sameFamily.filter { givenNameTokens(it.givenName).intersect(tokens).isNotEmpty() }
-            if (byGivenName.isNotEmpty()) return preferApiSourced(byGivenName)
-        }
+        // Two Leclercs on the grid: pick the one whose given names overlap.
+        val tokens = givenNameTokens(firstName)
+        val byGivenName = sameFamily.filter { givenNameTokens(it.givenName).intersect(tokens).isNotEmpty() }
+        return if (byGivenName.isEmpty()) null else preferApiSourced(byGivenName)
+    }
 
-        if (code.isNotBlank()) {
-            val byCode = knownDrivers.filter { it.code.equals(code, ignoreCase = true) }
-            if (byCode.size == 1) return byCode.first()
-        }
-
-        return null
+    /** A driver code is unique within a season, so an unambiguous hit is a safe last resort. */
+    private fun matchOnCode(code: String, knownDrivers: List<Driver>): Driver? {
+        if (code.isBlank()) return null
+        return knownDrivers.singleOrNull { it.code.equals(code, ignoreCase = true) }
     }
 
     /**

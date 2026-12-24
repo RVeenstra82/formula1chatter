@@ -44,9 +44,9 @@ class DriverServiceTest {
         every { openF1ApiService.fetchActiveDriversForDate(any(), any()) } returns emptyList()
 
         val team = Constructor(id = "rb", name = "Red Bull Racing", nationality = "NL", url = "")
-        val d1 = sampleDriver("mverstappen", "VER", "1", "Max", "Verstappen", "NL", team)
-        val d2 = sampleDriver("sperez", "PER", "11", "Sergio", "Perez", "MX", team)
-        val d3 = sampleDriver("reserve", "RES", "99", "Reserve", "Driver", "", team)
+        val d1 = sampleDriver("mverstappen", "VER", "1", "Max", "Verstappen", team)
+        val d2 = sampleDriver("sperez", "PER", "11", "Sergio", "Perez", team)
+        val d3 = sampleDriver("reserve", "RES", "99", "Reserve", "Driver", team)
         every { driverRepository.findAll() } returns listOf(d1, d2, d3)
 
         val result = driverService.getActiveDriversForRace(raceId)
@@ -65,8 +65,8 @@ class DriverServiceTest {
         every { raceRepository.findByIdOrNull(raceId) } returns todayRace
 
         val team = Constructor(id = "mer", name = "Mercedes", nationality = "DE", url = "")
-        val d1 = sampleDriver("lhamilton", "HAM", "44", "Lewis", "Hamilton", "GB", team)
-        val d2 = sampleDriver("grussell", "RUS", "63", "George", "Russell", "GB", team)
+        val d1 = sampleDriver("lhamilton", "HAM", "44", "Lewis", "Hamilton", team)
+        val d2 = sampleDriver("grussell", "RUS", "63", "George", "Russell", team)
         every {
             openF1ApiService.fetchActiveDriversForDate(todayRace.date, constructorRepository)
         } returns listOf(d1, d2)
@@ -87,9 +87,9 @@ class DriverServiceTest {
         every { raceRepository.findByIdOrNull(raceId) } returns futureRace
 
         val team = Constructor(id = "rb", name = "RB F1 Team", nationality = "IT", url = "")
-        val lawson = Driver(id = "lawson", code = "LAW", permanentNumber = "30", givenName = "Liam", familyName = "Lawson", dateOfBirth = "", nationality = "NZ", url = "", constructor = team, profilePictureUrl = null)
-        val hadjar = Driver(id = "hadjar", code = "HAD", permanentNumber = "6", givenName = "Isack", familyName = "Hadjar", dateOfBirth = "", nationality = "FR", url = "", constructor = team, profilePictureUrl = null)
-        val fp1Rookie = Driver(id = "jak_crawford", code = "CRA", permanentNumber = "34", givenName = "Jak", familyName = "Crawford", dateOfBirth = "", nationality = "US", url = "", constructor = null, profilePictureUrl = null)
+        val lawson = sampleDriver("lawson", "LAW", "30", "Liam", "Lawson", team)
+        val hadjar = sampleDriver("hadjar", "HAD", "6", "Isack", "Hadjar", team)
+        val fp1Rookie = sampleDriver("jak_crawford", "CRA", "34", "Jak", "Crawford", team = null)
         every { driverRepository.findAll() } returns listOf(fp1Rookie, lawson, hadjar)
 
         val result = driverService.getActiveDriversForRace(raceId)
@@ -107,10 +107,10 @@ class DriverServiceTest {
         every { raceRepository.findByIdOrNull(raceId) } returns futureRace
 
         val haas = Constructor(id = "haas", name = "Haas F1 Team", nationality = "US", url = "")
-        val ocon = Driver(id = "ocon", code = "OCO", permanentNumber = "31", givenName = "Esteban", familyName = "Ocon", dateOfBirth = "", nationality = "FR", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 17)
-        val bearman = Driver(id = "bearman", code = "BEA", permanentNumber = "87", givenName = "Oliver", familyName = "Bearman", dateOfBirth = "", nationality = "GB", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 13)
-        val hirakawa = Driver(id = "ryo_hirakawa", code = "HIR", permanentNumber = "50", givenName = "Ryo", familyName = "Hirakawa", dateOfBirth = "", nationality = "JP", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 21)
-        val camara = Driver(id = "rafael_camara", code = "CAM", permanentNumber = "51", givenName = "Rafael", familyName = "Camara", dateOfBirth = "", nationality = "BR", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 25)
+        val ocon = sampleDriver("ocon", "OCO", "31", "Esteban", "Ocon", haas, standingsPosition = 17)
+        val bearman = sampleDriver("bearman", "BEA", "87", "Oliver", "Bearman", haas, standingsPosition = 13)
+        val hirakawa = sampleDriver("ryo_hirakawa", "HIR", "50", "Ryo", "Hirakawa", haas, standingsPosition = 21)
+        val camara = sampleDriver("rafael_camara", "CAM", "51", "Rafael", "Camara", haas, standingsPosition = 25)
         every { driverRepository.findAll() } returns listOf(ocon, hirakawa, camara, bearman)
 
         val result = driverService.getActiveDriversForRace(raceId)
@@ -127,8 +127,8 @@ class DriverServiceTest {
         every { raceRepository.findByIdOrNull(raceId) } returns todayRace
 
         val team = Constructor(id = "rb", name = "RB F1 Team", nationality = "IT", url = "")
-        val hadjar = Driver(id = "hadjar", code = "HAD", permanentNumber = "6", givenName = "Isack", familyName = "Hadjar", dateOfBirth = "", nationality = "FR", url = "", constructor = team, profilePictureUrl = null)
-        val standIn = Driver(id = "ryo_hirakawa", code = "HIR", permanentNumber = "50", givenName = "Ryo", familyName = "Hirakawa", dateOfBirth = "", nationality = "JP", url = "", constructor = team, profilePictureUrl = null)
+        val hadjar = sampleDriver("hadjar", "HAD", "6", "Isack", "Hadjar", team)
+        val standIn = sampleDriver("ryo_hirakawa", "HIR", "50", "Ryo", "Hirakawa", team)
         every { openF1ApiService.fetchActiveDriversForDate(todayRace.date, constructorRepository) } returns
             listOf(hadjar, standIn)
 
@@ -165,8 +165,8 @@ class DriverServiceTest {
         number: String,
         givenName: String,
         familyName: String,
-        nationality: String,
-        team: Constructor
+        team: Constructor?,
+        standingsPosition: Int? = null
     ) = Driver(
         id = id,
         code = code,
@@ -174,9 +174,10 @@ class DriverServiceTest {
         givenName = givenName,
         familyName = familyName,
         dateOfBirth = "",
-        nationality = nationality,
+        nationality = "",
         url = "",
         constructor = team,
-        profilePictureUrl = null
+        profilePictureUrl = null,
+        standingsPosition = standingsPosition
     )
 }

@@ -98,19 +98,17 @@ class JolpicaApiService(
         val all = mutableListOf<Map<*, *>>()
         var offset = 0
         var page = 0
+        var complete = false
 
-        while (page < MAX_PAGES) {
+        while (page < MAX_PAGES && !complete) {
             val separator = if (requestUrl.contains("?")) "&" else "?"
             val url = "$requestUrl${separator}limit=$PAGE_SIZE&offset=$offset"
 
-            val response = makeApiRequest(url, Map::class.java)
-            if (response == null) {
+            val data = (makeApiRequest(url, Map::class.java))?.get("MRData") as? Map<*, *>
+            if (data == null) {
                 logger.warn { "Paginated fetch of $requestUrl failed at offset $offset" }
                 return PagedResult(all, complete = false)
             }
-
-            val data = response["MRData"] as? Map<*, *>
-                ?: return PagedResult(all, complete = false)
 
             val items = extract(data)
             all.addAll(items)
@@ -122,18 +120,16 @@ class JolpicaApiService(
             }
 
             // No pagination metadata (or nothing left): treat what we have as the full result.
-            if (items.isEmpty() || total == null || all.size >= total) {
-                return PagedResult(all, complete = true)
-            }
-
+            complete = items.isEmpty() || total == null || all.size >= total
             offset += items.size
             page++
         }
 
-        logger.warn { "Paginated fetch of $requestUrl hit the page limit of $MAX_PAGES" }
-        return PagedResult(all, complete = false)
+        if (!complete) {
+            logger.warn { "Paginated fetch of $requestUrl hit the page limit of $MAX_PAGES" }
+        }
+        return PagedResult(all, complete)
     }
-
 
     private fun loadFromDatabaseCache(url: String): Map<*, *>? {
         return try {
@@ -251,10 +247,10 @@ class JolpicaApiService(
 
         val url = "$baseUrl/$currentSeason.json"
         logger.info { "Fetching races from $url for season $currentSeason" }
-        
+
         val races = fetchAllPages(url) { data ->
             val raceTable = data["RaceTable"] as? Map<*, *>
-            raceTable?.get("Races") as? List<Map<*, *>> ?: emptyList()
+            (raceTable?.get("Races") as? List<Map<*, *>>).orEmpty()
         }.items
 
         races.forEach { raceMap ->
@@ -331,7 +327,7 @@ class JolpicaApiService(
 
         val result = fetchAllPages(url) { data ->
             val driverTable = data["DriverTable"] as? Map<*, *>
-            driverTable?.get("Drivers") as? List<Map<*, *>> ?: emptyList()
+            (driverTable?.get("Drivers") as? List<Map<*, *>>).orEmpty()
         }
         val drivers = result.items
 
@@ -392,10 +388,10 @@ class JolpicaApiService(
     private fun fetchConstructorsForSeason(season: Int) {
         val url = "$baseUrl/$season/constructors.json"
         logger.info { "Fetching constructors from $url" }
-        
+
         val constructors = fetchAllPages(url) { data ->
             val constructorTable = data["ConstructorTable"] as? Map<*, *>
-            constructorTable?.get("Constructors") as? List<Map<*, *>> ?: emptyList()
+            (constructorTable?.get("Constructors") as? List<Map<*, *>>).orEmpty()
         }.items
 
         constructors.forEach { constructorMap ->
@@ -426,9 +422,12 @@ class JolpicaApiService(
         // the tail of the grid and leave those drivers without a constructor.
         val driverStandings = fetchAllPages(url) { data ->
             val standingsTable = data["StandingsTable"] as? Map<*, *>
-            val standingsLists = standingsTable?.get("StandingsLists") as? List<Map<*, *>> ?: emptyList()
-            if (standingsLists.isEmpty()) emptyList()
-            else standingsLists[0]["DriverStandings"] as? List<Map<*, *>> ?: emptyList()
+            val standingsLists = (standingsTable?.get("StandingsLists") as? List<Map<*, *>>).orEmpty()
+            if (standingsLists.isEmpty()) {
+                emptyList()
+            } else {
+                (standingsLists[0]["DriverStandings"] as? List<Map<*, *>>).orEmpty()
+            }
         }.items
 
         if (driverStandings.isNotEmpty()) {
@@ -453,7 +452,7 @@ class JolpicaApiService(
                 val driversUrl = "$baseUrl/$season/constructors/${constructor.id}/drivers.json"
                 val drivers = fetchAllPages(driversUrl) { data ->
                     val driverTable = data["DriverTable"] as? Map<*, *>
-                    driverTable?.get("Drivers") as? List<Map<*, *>> ?: emptyList()
+                    (driverTable?.get("Drivers") as? List<Map<*, *>>).orEmpty()
                 }.items
 
                 drivers.forEach { driverMap ->

@@ -49,7 +49,6 @@ class OpenF1ApiServiceTest {
         given: String,
         family: String,
         code: String,
-        dateOfBirth: String = "1990-01-01",
         constructor: Constructor? = null
     ) = Driver(
         id = id,
@@ -57,7 +56,8 @@ class OpenF1ApiServiceTest {
         permanentNumber = "1",
         givenName = given,
         familyName = family,
-        dateOfBirth = dateOfBirth,
+        // Non-blank marks the row as Jolpica-sourced, like every real driver row.
+        dateOfBirth = "1990-01-01",
         nationality = "",
         url = "",
         constructor = constructor,
@@ -185,8 +185,10 @@ class OpenF1ApiServiceTest {
 
         every { repo.findAll() } returns listOf(verstappen, bearman, gasly)
         every { repo.findByGivenNameIgnoreCaseAndFamilyNameIgnoreCase(any(), any()) } answers {
-            listOf(verstappen, bearman, gasly).find {
-                it.givenName == firstArg<String>() && it.familyName == secondArg<String>()
+            val given = firstArg<String>()
+            val family = secondArg<String>()
+            listOf(verstappen, bearman, gasly).find { driver ->
+                driver.givenName == given && driver.familyName == family
             }
         }
         every { repo.save(any<Driver>()) } answers { firstArg() }

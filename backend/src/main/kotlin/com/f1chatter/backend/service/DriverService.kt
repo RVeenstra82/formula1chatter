@@ -74,7 +74,7 @@ class DriverService(
 
     /** Most likely to hold a race seat first; drivers outside the standings come last. */
     private val raceSeatOrder = compareBy<Driver>(
-        { it.constructor?.name ?: "" },
+        { it.constructor?.name.orEmpty() },
         { it.standingsPosition ?: Int.MAX_VALUE },
         { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
         { it.familyName },

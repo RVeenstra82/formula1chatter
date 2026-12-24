@@ -117,8 +117,12 @@ Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, st
 
 ## Git Workflow
 
-- **Never commit directly to `main`.** Always create a feature branch first.
-- Branch naming: `feature/<short-description>`, `fix/<short-description>`, or `chore/<short-description>`
+- **Never commit directly to `main`.** Always create a branch first.
+- Branch names are **always entirely lowercase**, in the form `<prefix>/<kebab-case-description>`:
+  - `story/` — new functionality
+  - `bugfix/` — fixing broken behaviour
+  - `chore/` — maintenance, dependencies, refactors, renames, tooling
+  - `hotfix/` — urgent fixes that must reach production immediately
 - Use `/branch` skill to create and switch to a new branch.
 - When work is done, commit on the feature branch and create a PR to `main`.
 - Load `.env` before starting dev: `export $(cat .env | xargs) && npm run dev`

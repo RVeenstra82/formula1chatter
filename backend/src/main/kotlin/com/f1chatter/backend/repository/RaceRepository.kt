@@ -27,6 +27,11 @@ interface RaceRepository : JpaRepository<Race, String> {
     @Query("SELECT MIN(r.season) FROM Race r")
 fun findOldestSeason(): Int?
 
+    @Query("SELECT MAX(r.season) FROM Race r")
+    fun findLatestSeason(): Int?
+
+    fun existsBySeason(season: Int): Boolean
+
 fun findByRaceCompletedTrue(): List<Race>
 
     @Query("SELECT DISTINCT r FROM Race r LEFT JOIN FETCH r.predictions WHERE r.raceCompleted = true")

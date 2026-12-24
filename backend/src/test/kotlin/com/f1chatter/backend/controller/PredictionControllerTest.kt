@@ -4,6 +4,7 @@ import com.f1chatter.backend.config.AuthenticationHelper
 import com.f1chatter.backend.config.SecurityConfig
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.service.PredictionService
+import com.f1chatter.backend.service.SeasonResolver
 import java.util.NoSuchElementException
 import com.f1chatter.backend.service.JwtService
 import com.f1chatter.backend.service.UserService
@@ -39,6 +40,9 @@ class PredictionControllerTest {
 
     @MockBean
     private lateinit var userService: UserService
+
+    @MockBean
+    private lateinit var seasonResolver: SeasonResolver
 
     @Test
     @WithMockUser

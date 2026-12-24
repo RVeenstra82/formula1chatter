@@ -5,7 +5,7 @@ import com.f1chatter.backend.dto.LeaderboardEntryDto
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
 import com.f1chatter.backend.service.PredictionService
-import com.f1chatter.backend.util.F1SeasonUtils
+import com.f1chatter.backend.service.SeasonResolver
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/predictions")
 class PredictionController(
     private val predictionService: PredictionService,
-    private val authenticationHelper: AuthenticationHelper
+    private val authenticationHelper: AuthenticationHelper,
+    private val seasonResolver: SeasonResolver
 ) {
     @PostMapping("/{raceId}")
     fun savePrediction(
@@ -56,7 +57,7 @@ class PredictionController(
 
     @GetMapping("/leaderboard")
     fun getSeasonLeaderboard(@RequestParam(required = false) season: Int?): ResponseEntity<List<LeaderboardEntryDto>> {
-        val currentSeason = season ?: F1SeasonUtils.getCurrentSeason()
+        val currentSeason = season ?: seasonResolver.displaySeason()
         val leaderboard = predictionService.getSeasonLeaderboard(currentSeason)
         return ResponseEntity.ok(leaderboard)
     }
@@ -66,7 +67,7 @@ class PredictionController(
         @PathVariable userId: Long,
         @RequestParam(required = false) season: Int?
     ): ResponseEntity<Int> {
-        val currentSeason = season ?: F1SeasonUtils.getCurrentSeason()
+        val currentSeason = season ?: seasonResolver.displaySeason()
         val score = predictionService.getUserSeasonScore(userId, currentSeason)
         return ResponseEntity.ok(score)
     }

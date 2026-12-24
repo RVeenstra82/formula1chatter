@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import type { Driver, Prediction, Race } from '../../api/client';
 import { useAuth } from '../../contexts/AuthContext';
@@ -23,6 +23,7 @@ interface PredictionFormProps {
 const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
 
   const [prediction, setPrediction] = useState<Prediction>({
     firstPlaceDriverId: '',
@@ -65,6 +66,12 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
       return api.savePrediction(race.id, prediction);
     },
     onSuccess: () => {
+      // Every cached copy of this prediction is now out of date. Without this the
+      // home page keeps serving the pre-save `null` for the whole 5 minute
+      // staleTime, so a freshly saved prediction still reads as "not predicted".
+      // Two prefixes because the race detail page keys its copy differently.
+      queryClient.invalidateQueries({ queryKey: ['prediction'] });
+      queryClient.invalidateQueries({ queryKey: ['user-prediction'] });
       if (onSuccess) onSuccess();
     },
   });

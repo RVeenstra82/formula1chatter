@@ -158,6 +158,13 @@ tasks.named("check") {
     dependsOn(detektAll)
 }
 
+// Spring Boot's `jar` task produces an extra `-plain.jar` next to the executable bootJar. Nothing
+// uses it, and its presence makes `build/libs/*.jar` ambiguous — which breaks the Dockerfiles that
+// copy the artifact by glob.
+tasks.named<Jar>("jar") {
+    enabled = false
+}
+
 jacoco {
     toolVersion = "0.8.11"
 }

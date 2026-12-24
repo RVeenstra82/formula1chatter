@@ -7,7 +7,7 @@ This guide explains how to deploy the Formula 1 Chatter Championship application
 1. Facebook Developer Account
 2. Vercel Account
 3. Render Account
-4. PostgreSQL Database (Render provides this)
+4. Neon Account (free PostgreSQL — see [Step 2b](#step-2b-database-on-neon))
 
 ## Step 1: Facebook App Configuration
 
@@ -21,7 +21,7 @@ This guide explains how to deploy the Formula 1 Chatter Championship application
 2. Add these Valid OAuth Redirect URIs:
    ```
    https://formula1chatter.vercel.app/api/login/oauth2/code/facebook
-   https://formula1chatter.onrender.com/api/login/oauth2/code/facebook
+   https://formula1chatter-1s2r.onrender.com/api/login/oauth2/code/facebook
    http://localhost:8090/api/login/oauth2/code/facebook
    ```
 3. **Important**: The backend will redirect to `https://formula1chatter.vercel.app/` after successful login
@@ -33,26 +33,68 @@ This guide explains how to deploy the Formula 1 Chatter Championship application
 
 ## Step 2: Render Backend Deployment
 
+Render has **no native Java runtime** — JVM services build from a Dockerfile. `backend/Dockerfile`
+builds the jar and runs it on a JRE image, sized for the 512 MB free instance.
+
 ### 2.1 Deploy to Render
-1. Connect your GitHub repository to Render
-2. Create a new Web Service
-3. Configure the service:
-   - **Build Command**: `cd backend && ./gradlew build`
-   - **Start Command**: `cd backend && java -jar build/libs/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=render`
-   - **Environment**: Java
+
+**Option A — Blueprint (recommended).** `render.yaml` in the repository root declares the service
+with the correct runtime, region, health check and JVM settings.
+
+1. In Render: **New → Blueprint**
+2. Connect the GitHub repository and select it
+3. Render reads `render.yaml` and shows the service it will create
+4. Fill in the values marked `sync: false` (see [2.2](#22-set-environment-variables)) and apply
+
+**Option B — Manual web service.** If you configure the service by hand instead:
+
+| Setting | Value |
+|---|---|
+| **Language / Runtime** | Docker |
+| **Root Directory** | `backend` |
+| **Dockerfile Path** | `./Dockerfile` (relative to the root directory) |
+| **Region** | Frankfurt (same region as the Neon project) |
+| **Health Check Path** | `/api/health` |
+| **Instance Type** | Free |
+
+Setting the root directory to `backend` matters: the Dockerfile does `COPY . .` and expects the
+Gradle project at the root of the build context. Leaving it empty makes the build context the
+whole repository, so Gradle finds no `build.gradle.kts` and the frontend is copied into the image
+for nothing. It also limits deploys to commits that touch `backend/`.
 
 ### 2.2 Set Environment Variables
 Add these environment variables in Render:
 ```
+SPRING_PROFILES_ACTIVE=render
 FACEBOOK_CLIENT_ID=your-facebook-app-id
 FACEBOOK_CLIENT_SECRET=your-facebook-app-secret
-DATABASE_URL=your-postgresql-connection-string
+JWT_SECRET=a-long-random-secret-of-at-least-32-bytes
+DATABASE_URL=your-neon-connection-string
 ```
 
-### 2.3 Email Sign-In (SMTP)
-Registration with an email address needs an SMTP server for the confirmation
-and password-reset mails. Any provider works; a free tier is plenty for this
-app's volume (Brevo allows 300 mails a day).
+`JWT_SECRET` is fed to `Keys.hmacShaKeyFor`, which rejects anything shorter than 32 bytes.
+Replacing it later invalidates every issued token and logs all users out.
+
+### 2.3 Database Setup
+
+**Do not use Render's free PostgreSQL.** It expires 30 days after creation and the data is deleted
+two weeks later, which silently wipes the `users` table and forces everyone to register again. Use
+Neon instead — see [Step 2b](#step-2b-database-on-neon).
+
+The application creates its tables automatically on first run (`ddl-auto: update`), so a fresh
+database needs no migration script.
+
+A database that already holds data is a different matter: `ddl-auto: update` only ever *adds*. It
+cannot drop a `NOT NULL`, and adding a `NOT NULL` column to a table with rows fails outright.
+Changes of that kind ship as a script in `backend/db/`, to be run against the database **before**
+the deploy. The email sign-in release needs `backend/db/2026-12-24-email-auth.sql`; it is
+idempotent.
+
+### 2.4 Email Sign-In (SMTP)
+
+Registration with an email address needs an SMTP server for the confirmation and password-reset
+mails. Any provider works; a free tier is plenty for this app's volume (Brevo allows 300 mails a
+day).
 
 ```
 SPRING_MAIL_HOST=smtp-relay.brevo.com
@@ -62,18 +104,74 @@ SPRING_MAIL_PASSWORD=your-smtp-key
 MAIL_FROM=F1 Chatter <no-reply@your-domain>
 ```
 
-Notes:
-- `SPRING_MAIL_HOST` is the switch. While it is unset, the app logs each link
-  instead of sending it, which is what local development uses. Setting it to an
-  empty string is **not** the same as leaving it out: Spring Boot then builds a
-  mail sender that cannot connect.
-- `MAIL_FROM` must be on a domain whose SPF and DKIM records point at the SMTP
-  provider, or the mails land in spam.
+- `SPRING_MAIL_HOST` is the switch. While it is unset, the app logs each link instead of sending
+  it, which is what local development and CI use. Setting it to an empty string is **not** the same
+  as leaving it out: Spring Boot then builds a mail sender that cannot connect.
+- `MAIL_FROM` must be on a domain whose SPF and DKIM records point at the SMTP provider, or the
+  mails land in spam.
 
-### 2.4 Database Setup
-1. Create a PostgreSQL database in Render
-2. Copy the connection string to `DATABASE_URL`
-3. The application will automatically create tables on first run
+## Step 2b: Database on Neon
+
+[Neon](https://neon.tech) offers a permanently free Postgres tier (1 GB storage per project, no
+credit card required) that does not expire.
+
+### 2b.1 Create the database
+1. Sign up at [neon.tech](https://neon.tech) and create a project
+2. Pick the region closest to your Render service (`eu-central-1` for Frankfurt)
+3. Copy the connection string from the dashboard. It looks like:
+   ```
+   postgresql://user:password@ep-xxx-yyy.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   ```
+4. Use the **direct** connection string (`DATABASE_URL_UNPOOLED`, host *without* `-pooler`).
+
+   Neon's pooled endpoint is PgBouncer in transaction-pooling mode, which exists for serverless
+   runtimes that open a connection per request. This backend is a single Spring Boot instance that
+   already pools through HikariCP, so the pooler adds nothing and costs the session-level
+   behaviour Hibernate relies on. The direct endpoint allows far more connections than the five
+   Hikari is configured for.
+
+### 2b.2 Point the backend at Neon
+Fetch the connection string with `neon connection-string` (it is a credential — do not paste it
+into a chat or commit it), set it as `DATABASE_URL` in Render, and redeploy. `DatabaseUrlParser`
+converts it to a JDBC URL, strips the credentials into separate properties, and drops libpq-only
+parameters such as `channel_binding` that the JDBC driver does not understand.
+
+### 2b.3 Migrating existing data (optional)
+If the current database still holds data worth keeping:
+```bash
+pg_dump --no-owner --no-acl "<old-connection-string>" > backup.sql
+psql "<neon-connection-string>" < backup.sql
+```
+Run this **before** day 30 of a free Render database — once expired, it is unreadable until you
+upgrade to a paid plan.
+
+### 2b.4 Staying inside the free tier
+Neon's free plan allows 100 CU-hours per project per month, and the compute suspends after about
+five idle minutes. Holding idle connections open would keep it awake around the clock and burn
+that budget, so the `render` profile configures HikariCP with `minimum-idle: 0` and a 60-second
+idle timeout. Do not raise those values without checking the CU-hour usage in the Neon dashboard.
+
+## Step 2c: Keeping the Backend Awake
+
+Render's free web services spin down after 15 minutes without traffic. Beyond the ~60 second cold
+start that causes, a sleeping JVM means the `@Scheduled` jobs in `DataSyncService` and
+`SeasonManagementService` never run — so race results stop being processed and scores stop
+updating.
+
+`.github/workflows/keep-alive.yml` pings `/api/health` every 10 minutes to prevent this. The
+endpoint touches no database, so Neon can still suspend between real requests.
+
+**Setup:** add a repository variable `BACKEND_URL` (Settings → Secrets and variables → Actions →
+Variables) pointing at your Render URL, e.g. `https://formula1chatter-1s2r.onrender.com`. Without it the
+workflow falls back to that same default.
+
+**Caveats:**
+- 10-minute pings keep the service running ~744 hours in a 31-day month, just inside Render's 750
+  free instance-hours per workspace. A second free web service in the same workspace would exceed
+  it — narrow the cron schedule if that happens.
+- GitHub disables scheduled workflows in repositories with no activity for 60 days, and queues
+  cron runs on a best-effort basis. For a hard guarantee, point an external pinger such as
+  [cron-job.org](https://cron-job.org) at the same URL instead.
 
 **Before deploying the email sign-in release**, run
 `backend/db/2026-12-24-email-auth.sql` against the existing database. Hibernate
@@ -94,8 +192,29 @@ that already has rows fails. The script is idempotent.
 ### 3.2 Set Environment Variables
 Add this environment variable in Vercel:
 ```
-VITE_API_URL=https://your-render-backend-url.onrender.com/api
+VITE_API_URL=https://formula1chatter-1s2r.onrender.com/api
 ```
+
+The trailing `/api` is required: the backend serves everything under that context path, and the
+API client passes bare paths such as `/races/next`.
+
+### 3.3 When the backend URL changes
+Render assigns a new hostname whenever the service is recreated. Three places hold it, and only
+one of them is a Vercel setting:
+
+| Where | What |
+|---|---|
+| Vercel environment variables | `VITE_API_URL` |
+| `frontend/vercel.json` | The `Content-Security-Policy` header — both `connect-src` and `img-src` |
+| `frontend/src/api/client.ts` | The production fallback used when `VITE_API_URL` is unset |
+
+The CSP is the one that bites. A stale host there makes the browser block every request to the
+backend, and it surfaces as a CSP violation in the console rather than a network or CORS error, so
+the app simply renders empty. `img-src` matters too — driver photos are proxied through
+`/api/images/proxy` on the backend.
+
+Also update the backend's `CORS_ALLOWED_ORIGINS`, the Facebook app's valid OAuth redirect URIs,
+and the `BACKEND_URL` repository variable used by the keep-alive workflow.
 
 ## Step 4: Testing
 
@@ -159,3 +278,24 @@ VITE_API_URL=https://your-render-backend-url.onrender.com/api
 2. Verify database is accessible from Render
 3. Check for migration errors in logs
 4. Ensure database has proper permissions
+
+#### Issue: all users are suddenly gone / everyone has to register again
+- **Cause**: a Render free PostgreSQL database expired and was deleted (30 days after creation,
+  plus a 14-day grace period during which it is already unreadable)
+- **Solution**: move to Neon — see [Step 2b](#step-2b-database-on-neon)
+
+#### Issue: `Unsupported property name` or a malformed JDBC URL on startup
+- **Cause**: a connection string with libpq-only parameters was passed through unchanged
+- **Solution**: the backend strips these in `DatabaseUrlParser`; check the "Resolved JDBC URL" log
+  line on startup and add the offending parameter to `UNSUPPORTED_JDBC_PARAMS` if a new one appears
+
+#### Issue: Docker build fails on `COPY /app/build/libs/*.jar app.jar`
+- **Cause**: Gradle produced both `f1chatter-backend-<version>.jar` and a `-plain.jar`, and Docker
+  refuses a multi-file `COPY` to a single destination filename
+- **Solution**: the `jar` task is disabled in `backend/build.gradle.kts`, leaving only the
+  executable bootJar. Verify with `./gradlew clean bootJar && ls backend/build/libs/`
+
+#### Issue: Neon compute runs out of CU-hours before the month ends
+- **Cause**: connections are being held open, preventing scale-to-zero
+- **Solution**: verify `minimum-idle: 0` in `application-render.yml`, and confirm nothing (a
+  monitor, an uptime checker) is polling an endpoint that queries the database

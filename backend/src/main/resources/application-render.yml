@@ -1,12 +1,16 @@
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
+    # Tuned for Neon's serverless Postgres: the compute suspends after ~5 minutes without an open
+    # connection, which is what keeps us inside the free tier's monthly CU-hour budget. Holding
+    # idle connections open would keep it awake 24/7, so the pool drains itself instead.
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 2
+      maximum-pool-size: 5
+      minimum-idle: 0
       connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
+      idle-timeout: 60000
+      max-lifetime: 300000
+      keepalive-time: 0
       auto-commit: false
       connection-test-query: SELECT 1
   jpa:
@@ -46,7 +50,7 @@ spring:
 app:
   frontend-url: https://formula1chatter.vercel.app
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://formula1chatter.vercel.app,https://formula1chatter.onrender.com}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://formula1chatter.vercel.app,https://formula1chatter-1s2r.onrender.com}
 
 # The API docs enumerate every endpoint and schema. That is free
 # reconnaissance in production, so serve them only outside it.

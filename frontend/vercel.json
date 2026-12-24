@@ -24,7 +24,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://formula1chatter.onrender.com https://graph.facebook.com https://media.formula1.com; font-src 'self' data:; connect-src 'self' https://formula1chatter.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://formula1chatter-1s2r.onrender.com https://graph.facebook.com https://media.formula1.com; font-src 'self' data:; connect-src 'self' https://formula1chatter-1s2r.onrender.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         }
       ]
     }

@@ -1,9 +1,11 @@
 import axios from 'axios';
 
-// For local development, use proxy. For production, use the Render backend URL
+// For local development, use proxy. For production, use the Render backend URL.
+// The backend serves everything under the /api context path and callers pass bare paths such as
+// '/races/next', so every baseURL below has to end in /api.
 const baseURL =
   import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? '/api' : 'https://formula1chatter.onrender.com');
+  (import.meta.env.DEV ? '/api' : 'https://formula1chatter-1s2r.onrender.com/api');
 
 export const apiClient = axios.create({
   baseURL,

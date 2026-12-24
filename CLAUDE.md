@@ -150,9 +150,11 @@ Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, st
 ## Git Workflow
 
 - **Never commit directly to `main`.** Always create a branch first.
-- Branch naming: **entirely lowercase**, `<prefix>/<kebab-case-description>`. The prefixes are
-  `story/` (new functionality), `bugfix/` (fixing broken behaviour), `chore/` (maintenance,
-  dependencies, refactors, tooling) and `hotfix/` (urgent fixes that must reach production now).
+- Branch names are **always entirely lowercase**, in the form `<prefix>/<kebab-case-description>`:
+  - `story/` — new functionality
+  - `bugfix/` — fixing broken behaviour
+  - `chore/` — maintenance, dependencies, refactors, renames, tooling
+  - `hotfix/` — urgent fixes that must reach production immediately
 - Orca names its worktree branches `<GitHubUser>/<Worktree-Name>`, which does **not** follow this.
   Rename with `git branch -m <new-name>` at the start of the task — before the first push, it costs
   nothing.

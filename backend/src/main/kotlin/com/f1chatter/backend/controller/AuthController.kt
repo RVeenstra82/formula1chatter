@@ -3,7 +3,7 @@ package com.f1chatter.backend.controller
 import com.f1chatter.backend.service.JwtService
 import com.f1chatter.backend.service.UserService
 import com.fasterxml.jackson.databind.ObjectMapper
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.env.Environment
 import org.springframework.http.HttpStatus

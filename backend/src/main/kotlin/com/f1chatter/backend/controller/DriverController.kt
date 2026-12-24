@@ -3,7 +3,7 @@ package com.f1chatter.backend.controller
 import com.f1chatter.backend.dto.DriverDto
 import com.f1chatter.backend.service.DriverService
 import com.f1chatter.backend.service.OpenF1ApiService
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.core.env.Environment
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity

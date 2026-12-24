@@ -4,7 +4,7 @@ import com.f1chatter.backend.dto.UserDto
 import com.f1chatter.backend.model.User
 import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.UserRepository
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.stereotype.Service

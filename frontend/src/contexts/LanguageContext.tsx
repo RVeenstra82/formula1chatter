@@ -148,6 +148,7 @@ const translations: Record<Language, Record<string, string>> = {
     // Results
     'results.title': 'Prediction Results',
     'results.notAvailable': 'Results Not Available',
+    'results.predictionPodium': 'Prediction Podium',
     'results.notCompleted': 'This race has not been completed yet.',
     'results.userScore': 'Your Score',
     'results.leaderboard': 'Leaderboard',
@@ -465,6 +466,7 @@ const translations: Record<Language, Record<string, string>> = {
     // Results
     'results.title': 'Voorspellingsresultaten',
     'results.notAvailable': 'Resultaten Niet Beschikbaar',
+    'results.predictionPodium': 'Voorspellingspodium',
     'results.notCompleted': 'Deze race is nog niet voltooid.',
     'results.userScore': 'Jouw Score',
     'results.leaderboard': 'Ranglijst',

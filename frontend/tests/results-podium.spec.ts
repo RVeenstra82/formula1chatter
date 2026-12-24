@@ -2,6 +2,10 @@ import { test, expect } from './fixtures/test';
 import { completedRace, raceResults, testUser } from './fixtures/data';
 
 test.describe('Race results podium', () => {
+  // The steps animate in. Reduced motion pins them at their final size, so
+  // measurements are stable — and it covers the reduced-motion path too.
+  test.use({ reducedMotion: 'reduce' });
+
   test.beforeEach(async ({ loginAs }) => {
     await loginAs(testUser);
   });

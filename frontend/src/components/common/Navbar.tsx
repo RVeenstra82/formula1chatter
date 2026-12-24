@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
-import FacebookIcon from './FacebookIcon';
+import LoginButton from './LoginButton';
 
 const Navbar: React.FC = () => {
-  const { user, isLoading, login, logout } = useAuth();
+  const { user, isLoading, logout } = useAuth();
   const { t, language, setLanguage } = useLanguage();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
@@ -111,10 +111,7 @@ const Navbar: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <button onClick={login} className="btn btn-primary flex items-center">
-                <FacebookIcon className="w-4 h-4 mr-2" />
-                {t('nav.loginWithFacebook')}
-              </button>
+              <LoginButton className="btn btn-primary inline-flex items-center" />
             )}
           </div>
         </div>
@@ -235,16 +232,10 @@ const Navbar: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => {
-                      login();
-                      setIsMenuOpen(false);
-                    }}
-                    className="btn btn-primary flex items-center justify-center"
-                  >
-                    <FacebookIcon className="w-4 h-4 mr-2" />
-                    {t('nav.loginWithFacebook')}
-                  </button>
+                  <LoginButton
+                    className="btn btn-primary inline-flex items-center justify-center"
+                    onClick={() => setIsMenuOpen(false)}
+                  />
                 )}
               </div>
             </div>

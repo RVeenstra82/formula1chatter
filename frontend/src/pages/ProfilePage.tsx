@@ -4,11 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { apiClient, api } from '../api/client';
-import FacebookIcon from '../components/common/FacebookIcon';
+import LoginButton from '../components/common/LoginButton';
 import type { LeaderboardEntry } from '../api/client';
 
 const ProfilePage: React.FC = () => {
-  const { user, login, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { t, language } = useLanguage();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,13 +42,7 @@ const ProfilePage: React.FC = () => {
           <div className="text-6xl mb-4">🔒</div>
           <h2 className="text-xl font-bold text-white mb-2">{t('predict.loginRequired')}</h2>
           <p className="text-slate-400 mb-6">{t('profile.notLoggedIn')}</p>
-          <button
-            onClick={login}
-            className="btn btn-primary flex items-center justify-center mx-auto"
-          >
-            <FacebookIcon className="w-4 h-4 mr-2" />
-            {t('nav.loginWithFacebook')}
-          </button>
+          <LoginButton className="btn btn-primary inline-flex items-center justify-center mx-auto" />
         </div>
       </div>
     );

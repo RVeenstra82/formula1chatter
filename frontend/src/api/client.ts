@@ -47,6 +47,46 @@ export interface User {
   profilePictureUrl: string | null;
 }
 
+export interface RegisterBody {
+  name: string;
+  email: string;
+  password: string;
+  /** AVG art. 7: the backend refuses the registration without this. */
+  acceptedPrivacyPolicy: boolean;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
+export interface MessageResponse {
+  message: string;
+}
+
+/**
+ * Stable identifiers the backend returns alongside the English message, so the
+ * UI can show a translated text without matching on prose.
+ */
+export type AuthErrorCode =
+  | 'INVALID_CREDENTIALS'
+  | 'EMAIL_NOT_VERIFIED'
+  | 'INVALID_TOKEN'
+  | 'TOO_MANY_ATTEMPTS'
+  | 'VALIDATION_FAILED';
+
+export interface AuthErrorBody {
+  error?: string;
+  code?: AuthErrorCode;
+  fields?: Record<string, string>;
+}
+
+/** Pulls the error code out of a rejected auth call, if there is one. */
+export function authErrorCode(error: unknown): AuthErrorCode | undefined {
+  if (!axios.isAxiosError(error)) return undefined;
+  return (error.response?.data as AuthErrorBody | undefined)?.code;
+}
+
 export interface Race {
   id: string;
   season: number;
@@ -223,6 +263,42 @@ export const api = {
 
   getAuthStatus: async (): Promise<{ authenticated: boolean }> => {
     const response = await apiClient.get('/auth/status');
+    return response.data;
+  },
+
+  // Email registration and sign-in.
+  //
+  // register/forgotPassword/resendVerification all resolve with the same
+  // message whether or not the address is known: the backend refuses to
+  // confirm who has an account, and the UI must not undo that by rendering a
+  // different screen for the two cases.
+  register: async (body: RegisterBody): Promise<MessageResponse> => {
+    const response = await apiClient.post('/auth/register', body);
+    return response.data;
+  },
+
+  loginWithEmail: async (email: string, password: string): Promise<AuthResponse> => {
+    const response = await apiClient.post('/auth/login', { email, password });
+    return response.data;
+  },
+
+  verifyEmail: async (token: string): Promise<AuthResponse> => {
+    const response = await apiClient.post('/auth/verify-email', { token });
+    return response.data;
+  },
+
+  resendVerification: async (email: string): Promise<MessageResponse> => {
+    const response = await apiClient.post('/auth/resend-verification', { email });
+    return response.data;
+  },
+
+  forgotPassword: async (email: string): Promise<MessageResponse> => {
+    const response = await apiClient.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  resetPassword: async (token: string, password: string): Promise<MessageResponse> => {
+    const response = await apiClient.post('/auth/reset-password', { token, password });
     return response.data;
   },
 

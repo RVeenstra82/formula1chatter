@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import type { Race, PredictionResult } from '../api/client';
 
 import ResultsPodium from '../components/prediction/ResultsPodium';
-import FacebookIcon from '../components/common/FacebookIcon';
+import LoginButton from '../components/common/LoginButton';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -13,7 +13,7 @@ const ResultsPage: React.FC = () => {
   const { raceId } = useParams<{ raceId: string }>();
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const { user, login, isLoading: isLoadingAuth } = useAuth();
+  const { user, isLoading: isLoadingAuth } = useAuth();
 
   const { data: race, isLoading: isLoadingRace } = useQuery<Race>({
     queryKey: ['race', raceId],
@@ -38,10 +38,7 @@ const ResultsPage: React.FC = () => {
         <div className="text-center">
           <h1 className="text-2xl font-bold text-white mb-4">{t('leaderboard.loginRequired')}</h1>
           <p className="text-slate-400 mb-6">{t('leaderboard.loginToView')}</p>
-          <button onClick={login} className="btn btn-primary flex items-center mx-auto">
-            <FacebookIcon className="w-4 h-4 mr-2" />
-            {t('predict.loginFacebook')}
-          </button>
+          <LoginButton className="btn btn-primary inline-flex items-center mx-auto" />
         </div>
       </div>
     );

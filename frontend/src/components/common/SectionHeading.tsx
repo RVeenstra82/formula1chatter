@@ -12,7 +12,12 @@ interface SectionHeadingProps {
 /**
  * Section header in F1 broadcast style: slanted red marks, condensed uppercase title.
  */
-const SectionHeading: React.FC<SectionHeadingProps> = ({ title, subtitle, action, className = '' }) => (
+const SectionHeading: React.FC<SectionHeadingProps> = ({
+  title,
+  subtitle,
+  action,
+  className = '',
+}) => (
   <div className={`flex items-center justify-between gap-4 mb-3 ${className}`}>
     <h2 className="flex items-baseline gap-2.5 min-w-0">
       <span aria-hidden="true" className="section-mark self-center flex-shrink-0" />
@@ -20,7 +25,9 @@ const SectionHeading: React.FC<SectionHeadingProps> = ({ title, subtitle, action
         {title}
       </span>
       {subtitle && (
-        <span className="hidden sm:inline text-sm text-slate-500 font-body truncate">{subtitle}</span>
+        <span className="hidden sm:inline text-sm text-slate-500 font-body truncate">
+          {subtitle}
+        </span>
       )}
     </h2>
     {action && <div className="flex-shrink-0">{action}</div>}

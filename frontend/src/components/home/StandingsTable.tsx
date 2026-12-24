@@ -141,7 +141,10 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
           </th>
           {!compact && (
             <>
-              <th scope="col" className="py-2 px-2 text-right font-medium w-16 hidden sm:table-cell">
+              <th
+                scope="col"
+                className="py-2 px-2 text-right font-medium w-16 hidden sm:table-cell"
+              >
                 {t('standings.gap')}
               </th>
               <th scope="col" className="py-2 px-2 text-right font-medium w-14">
@@ -157,7 +160,10 @@ const StandingsTable: React.FC<StandingsTableProps> = ({
         {userIsBelowCut && (
           <>
             <tr>
-              <td colSpan={compact ? 3 : 5} className="py-1 text-center text-slate-600 text-xs leading-none">
+              <td
+                colSpan={compact ? 3 : 5}
+                className="py-1 text-center text-slate-600 text-xs leading-none"
+              >
                 ···
               </td>
             </tr>

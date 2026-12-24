@@ -30,6 +30,9 @@ spring:
             client-secret: ${FACEBOOK_CLIENT_SECRET}
             scope: public_profile
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+  h2:
+    console:
+      enabled: false
   session:
     cookie:
       name: JSESSIONID
@@ -42,6 +45,27 @@ spring:
 
 app:
   frontend-url: https://formula1chatter.vercel.app
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://formula1chatter.vercel.app,https://formula1chatter.onrender.com}
+
+# The API docs enumerate every endpoint and schema. That is free
+# reconnaissance in production, so serve them only outside it.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Actuator already defaults to health + info only; state it so a future
+# management.endpoints change cannot silently widen it here.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
 
 server:
   port: ${PORT:8090}

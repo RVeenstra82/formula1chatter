@@ -4,19 +4,21 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.dto.LeaderboardEntryDto
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
+import com.f1chatter.backend.exception.PredictionsNotRevealedException
 import com.f1chatter.backend.model.Prediction
 import com.f1chatter.backend.model.Race
 import com.f1chatter.backend.model.User
+import com.f1chatter.backend.repository.ApiCacheRepository
 import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.repository.UserRepository
 import com.f1chatter.backend.util.F1SeasonUtils
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.NoSuchElementException
 
@@ -25,27 +27,31 @@ class PredictionService(
     private val predictionRepository: PredictionRepository,
     private val raceRepository: RaceRepository,
     private val userRepository: UserRepository,
-    private val driverService: DriverService
+    private val apiCacheRepository: ApiCacheRepository
 ) {
+    private val logger = KotlinLogging.logger {}
+
     @Transactional
     fun savePrediction(userId: Long, raceId: String, predictionDto: PredictionDto): Prediction {
-        val user = if (userId == 0L) User.TEST_USER else
+        val user = if (userId == 0L) {
+            User.TEST_USER
+        } else {
             userRepository.findByIdOrNull(userId)
                 ?: throw NoSuchElementException("User not found")
-        
+        }
+
         val race = raceRepository.findByIdOrNull(raceId)
             ?: throw NoSuchElementException("Race not found")
-        
+
         // Check if predictions are still allowed
-        if (race.raceCompleted) {
-            throw IllegalStateException("Predictions are no longer accepted. Race has been completed.")
+        check(!race.raceCompleted) { "Predictions are no longer accepted. Race has been completed." }
+        check(!isPredictionsClosed(race)) {
+            "Predictions are no longer accepted. Race starts within " +
+                "$PREDICTION_CUTOFF_MINUTES minutes or has already started."
         }
-        if (isPredictionsClosed(race)) {
-            throw IllegalStateException("Predictions are no longer accepted. Race starts within 5 minutes or has already started.")
-        }
-        
+
         val existingPrediction = predictionRepository.findByUserAndRace(user, race)
-        
+
         return if (existingPrediction != null) {
             val prediction = existingPrediction
             updatePrediction(prediction, predictionDto)
@@ -53,8 +59,14 @@ class PredictionService(
             createPrediction(user, race, predictionDto)
         }
     }
-    
-    private fun isPredictionsClosed(race: Race): Boolean {
+
+    /**
+     * Predictions become public only once nobody can still submit or change one.
+     * Before that moment, revealing them would let anyone copy a rival's picks.
+     */
+    fun arePredictionsRevealed(race: Race): Boolean = race.raceCompleted || isPredictionsClosed(race)
+
+    internal fun isPredictionsClosed(race: Race): Boolean {
         val now = LocalDateTime.now(ZoneOffset.UTC)
         // Treat race time as UTC time to match frontend behavior
         val raceDateTime = LocalDateTime.of(race.date, race.time)
@@ -62,9 +74,9 @@ class PredictionService(
         val minutesUntilRace = java.time.Duration.between(now, raceDateTime).toMinutes()
 
         // Block predictions if race starts within 5 minutes or has already started
-        return minutesUntilRace < 5
+        return minutesUntilRace < PREDICTION_CUTOFF_MINUTES
     }
-    
+
     private fun createPrediction(user: User, race: Race, predictionDto: PredictionDto): Prediction {
         val prediction = Prediction(
             user = user,
@@ -75,10 +87,10 @@ class PredictionService(
             fastestLapDriverId = predictionDto.fastestLapDriverId.ifEmpty { "" },
             driverOfTheDayId = predictionDto.driverOfTheDayId.ifEmpty { "" }
         )
-        
+
         return predictionRepository.save(prediction)
     }
-    
+
     private fun updatePrediction(prediction: Prediction, predictionDto: PredictionDto): Prediction {
         val updatedPrediction = prediction.copy(
             firstPlaceDriverId = predictionDto.firstPlaceDriverId.ifEmpty { "" },
@@ -87,118 +99,113 @@ class PredictionService(
             fastestLapDriverId = predictionDto.fastestLapDriverId.ifEmpty { "" },
             driverOfTheDayId = predictionDto.driverOfTheDayId.ifEmpty { "" }
         )
-        
+
         return predictionRepository.save(updatedPrediction)
     }
-    
+
     fun getUserPredictionForRace(userId: Long, raceId: String): PredictionDto? {
-        val user = if (userId == 0L) User.TEST_USER else
+        val user = if (userId == 0L) {
+            User.TEST_USER
+        } else {
             userRepository.findByIdOrNull(userId)
                 ?: throw NoSuchElementException("User not found")
-        
+        }
+
         val race = raceRepository.findByIdOrNull(raceId)
             ?: throw NoSuchElementException("Race not found")
-        
+
         val prediction = predictionRepository.findByUserAndRace(user, race)
-        
-        return if (prediction != null) {
-            val p = prediction
-            PredictionDto(
-                firstPlaceDriverId = p.firstPlaceDriverId.takeIf { it.isNotEmpty() } ?: "",
-                secondPlaceDriverId = p.secondPlaceDriverId.takeIf { it.isNotEmpty() } ?: "",
-                thirdPlaceDriverId = p.thirdPlaceDriverId.takeIf { it.isNotEmpty() } ?: "",
-                fastestLapDriverId = p.fastestLapDriverId.takeIf { it.isNotEmpty() } ?: "",
-                driverOfTheDayId = p.driverOfTheDayId.takeIf { it.isNotEmpty() } ?: ""
-            )
-        } else {
-            null
-        }
+
+        return prediction?.toDto()
     }
-    
+
+    private fun Prediction.toDto() = PredictionDto(
+        firstPlaceDriverId = firstPlaceDriverId,
+        secondPlaceDriverId = secondPlaceDriverId,
+        thirdPlaceDriverId = thirdPlaceDriverId,
+        fastestLapDriverId = fastestLapDriverId,
+        driverOfTheDayId = driverOfTheDayId
+    )
+
     @Transactional
     @CacheEvict(value = ["stats"], allEntries = true)
     fun calculateScores(raceId: String) {
         val race = raceRepository.findByIdOrNull(raceId)
             ?: throw NoSuchElementException("Race not found")
-        
-        if (!race.raceCompleted || race.firstPlaceDriverId == null) {
-            throw IllegalStateException("Race results not available yet")
-        }
-        
+
+        check(race.raceCompleted && race.firstPlaceDriverId != null) { "Race results not available yet" }
+
         val predictions = predictionRepository.findByRaceIdOrderByScoreDesc(raceId)
 
         val updatedPredictions = predictions.map { prediction ->
-            var score = 0
-
-            // First place prediction (5 points)
-            if (prediction.firstPlaceDriverId.isNotEmpty() && prediction.firstPlaceDriverId == race.firstPlaceDriverId) {
-                score += 5
-            }
-
-            // Second place prediction (3 points)
-            if (prediction.secondPlaceDriverId.isNotEmpty() && prediction.secondPlaceDriverId == race.secondPlaceDriverId) {
-                score += 3
-            }
-
-            // Third place prediction (1 point)
-            if (prediction.thirdPlaceDriverId.isNotEmpty() && prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) {
-                score += 1
-            }
-
-            // Fastest lap prediction (1 point)
-            if (prediction.fastestLapDriverId.isNotEmpty() && prediction.fastestLapDriverId == race.fastestLapDriverId) {
-                score += 1
-            }
-
-            // Driver of the day prediction (1 point)
-            if (prediction.driverOfTheDayId.isNotEmpty() && prediction.driverOfTheDayId == race.driverOfTheDayId) {
-                score += 1
-            }
-
-            prediction.copy(score = score)
+            prediction.copy(score = scoreOf(prediction, race))
         }
 
         predictionRepository.saveAll(updatedPredictions)
+
+        // Also evict L2 database stats cache
+        try {
+            apiCacheRepository.deleteByUrlPrefix("stats://")
+            logger.debug { "Evicted L2 database stats cache after score calculation" }
+        } catch (e: Exception) {
+            logger.warn(e) { "Failed to evict L2 database stats cache" }
+        }
     }
-    
+
+    /**
+     * An empty pick scores nothing, even when the race result is also empty.
+     */
+    private fun scoreOf(prediction: Prediction, race: Race): Int {
+        var score = 0
+        if (prediction.firstPlaceDriverId.matches(race.firstPlaceDriverId)) score += POINTS_FIRST_PLACE
+        if (prediction.secondPlaceDriverId.matches(race.secondPlaceDriverId)) score += POINTS_SECOND_PLACE
+        if (prediction.thirdPlaceDriverId.matches(race.thirdPlaceDriverId)) score += POINTS_THIRD_PLACE
+        if (prediction.fastestLapDriverId.matches(race.fastestLapDriverId)) score += POINTS_FASTEST_LAP
+        if (prediction.driverOfTheDayId.matches(race.driverOfTheDayId)) score += POINTS_DRIVER_OF_THE_DAY
+        return score
+    }
+
+    private fun String.matches(actualDriverId: String?): Boolean = isNotEmpty() && this == actualDriverId
+
     fun getRaceResults(raceId: String): List<PredictionResultDto> {
-        val predictions = predictionRepository.findByRaceIdOrderByScoreDesc(raceId)
         val race = raceRepository.findByIdOrNull(raceId) ?: throw NoSuchElementException("Race not found")
-        
+
+        if (!arePredictionsRevealed(race)) {
+            throw PredictionsNotRevealedException(
+                "Predictions for this race stay hidden until the prediction window closes."
+            )
+        }
+
+        val predictions = predictionRepository.findByRaceIdOrderByScoreDesc(raceId)
+
         // Get current season leaderboard to calculate position changes
         val currentSeasonLeaderboard = getSeasonLeaderboard(race.season)
-        val currentPositions = currentSeasonLeaderboard.mapIndexed { index, entry -> 
-            entry.userId to (index + 1) 
+        val currentPositions = currentSeasonLeaderboard.mapIndexed { index, entry ->
+            entry.userId to (index + 1)
         }.toMap()
-        
+
         // Get previous season leaderboard (before this race)
         val previousSeasonLeaderboard = getSeasonLeaderboardBeforeRace(raceId, race.season)
-        val previousPositions = previousSeasonLeaderboard.mapIndexed { index, entry -> 
-            entry.userId to (index + 1) 
+        val previousPositions = previousSeasonLeaderboard.mapIndexed { index, entry ->
+            entry.userId to (index + 1)
         }.toMap()
-        
+
         return predictions.map { prediction ->
             val currentPosition = currentPositions[prediction.user.id]
             val previousPosition = previousPositions[prediction.user.id]
-            
+
             PredictionResultDto(
-                userId = prediction.user.id!!,
+                userId = checkNotNull(prediction.user.id),
                 userName = prediction.user.name,
                 profilePictureUrl = prediction.user.profilePictureUrl,
                 score = prediction.score ?: 0,
-                prediction = PredictionDto(
-                    firstPlaceDriverId = prediction.firstPlaceDriverId.takeIf { it.isNotEmpty() } ?: "",
-                    secondPlaceDriverId = prediction.secondPlaceDriverId.takeIf { it.isNotEmpty() } ?: "",
-                    thirdPlaceDriverId = prediction.thirdPlaceDriverId.takeIf { it.isNotEmpty() } ?: "",
-                    fastestLapDriverId = prediction.fastestLapDriverId.takeIf { it.isNotEmpty() } ?: "",
-                    driverOfTheDayId = prediction.driverOfTheDayId.takeIf { it.isNotEmpty() } ?: ""
-                ),
+                prediction = prediction.toDto(),
                 seasonPosition = currentPosition,
                 previousSeasonPosition = previousPosition
             )
         }
     }
-    
+
     fun getSeasonLeaderboard(season: Int = F1SeasonUtils.getCurrentSeason()): List<LeaderboardEntryDto> {
         val leaderboard = predictionRepository.getSeasonLeaderboard(season)
         val userIds = leaderboard.map { it.userId }
@@ -207,18 +214,18 @@ class PredictionService(
         return leaderboard.map { entry ->
             val user = usersById[entry.userId] ?: throw NoSuchElementException("User not found")
             LeaderboardEntryDto(
-                userId = user.id!!,
+                userId = checkNotNull(user.id),
                 userName = user.name,
                 profilePictureUrl = user.profilePictureUrl,
                 totalScore = entry.totalScore
             )
         }
     }
-    
+
     fun getUserSeasonScore(userId: Long, season: Int = F1SeasonUtils.getCurrentSeason()): Int {
         return predictionRepository.getTotalScoreByUserIdAndSeason(userId, season)
     }
-    
+
     fun getSeasonLeaderboardBeforeRace(raceId: String, season: Int): List<LeaderboardEntryDto> {
         val race = raceRepository.findByIdOrNull(raceId) ?: throw NoSuchElementException("Race not found")
 
@@ -230,11 +237,22 @@ class PredictionService(
         return leaderboard.map { entry ->
             val user = usersById[entry.userId] ?: throw NoSuchElementException("User not found")
             LeaderboardEntryDto(
-                userId = user.id!!,
+                userId = checkNotNull(user.id),
                 userName = user.name,
                 profilePictureUrl = user.profilePictureUrl,
                 totalScore = entry.totalScore
             )
         }
     }
-} 
+
+    private companion object {
+        /** Predictions close shortly before lights out, see [isPredictionsClosed]. */
+        const val PREDICTION_CUTOFF_MINUTES = 5
+
+        const val POINTS_FIRST_PLACE = 5
+        const val POINTS_SECOND_PLACE = 3
+        const val POINTS_THIRD_PLACE = 1
+        const val POINTS_FASTEST_LAP = 1
+        const val POINTS_DRIVER_OF_THE_DAY = 1
+    }
+}

@@ -63,9 +63,7 @@ const LastRacePanel: React.FC<LastRacePanelProps> = ({ race, results, userId, is
               key={result.userId}
               className="flex items-center gap-2 bg-f1-surface-elevated rounded px-3 py-2 min-w-0"
             >
-              <span className={`text-sm font-bold tnum ${medalClass(index + 1)}`}>
-                {index + 1}
-              </span>
+              <span className={`text-sm font-bold tnum ${medalClass(index + 1)}`}>{index + 1}</span>
               <span className="text-sm text-slate-300 font-body truncate flex-1 min-w-0">
                 {result.userName}
               </span>
@@ -79,10 +77,7 @@ const LastRacePanel: React.FC<LastRacePanelProps> = ({ race, results, userId, is
           )}
         </ol>
 
-        <Link
-          to={`/races/${race.id}/results`}
-          className="btn btn-outline text-sm flex-shrink-0"
-        >
+        <Link to={`/races/${race.id}/results`} className="btn btn-outline text-sm flex-shrink-0">
           {t('races.viewResults')}
         </Link>
       </div>

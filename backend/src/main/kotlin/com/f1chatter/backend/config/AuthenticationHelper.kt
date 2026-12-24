@@ -2,34 +2,42 @@ package com.f1chatter.backend.config
 
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.core.userdetails.UserDetails
-import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.stereotype.Component
 
 @Component
-class AuthenticationHelper(
-    private val userService: com.f1chatter.backend.service.UserService
-) {
+class AuthenticationHelper {
 
+    /**
+     * Resolves the caller from the JWT only.
+     *
+     * The OAuth2 session principal is deliberately not accepted here. CSRF
+     * protection is disabled and the session cookie is SameSite=None, so
+     * honouring a session on state-changing endpoints would make them
+     * reachable from another origin with the victim's cookie attached. The
+     * session exists purely to carry the OAuth2 handshake; afterwards every
+     * API call authenticates with the bearer token.
+     */
     fun getAuthenticatedUserId(): Long {
         val authentication = SecurityContextHolder.getContext().authentication
-            ?: throw IllegalStateException("Not authenticated")
-        val principal = authentication.principal
-        val username = when (principal) {
+            ?: error(NOT_AUTHENTICATED)
+
+        val username = when (val principal = authentication.principal) {
             is UserDetails -> {
-                if (principal.username == "anonymousUser") throw IllegalStateException("Not authenticated")
+                check(principal.username != ANONYMOUS_USER) { NOT_AUTHENTICATED }
                 principal.username
             }
-            is OAuth2User -> {
-                // Fallback for OAuth2 session auth — look up user by Facebook ID
-                val facebookId = principal.name
-                    ?: throw IllegalStateException("Not authenticated")
-                val user = userService.findByFacebookId(facebookId)
-                    ?: throw IllegalStateException("Not authenticated: user not found")
-                return user.id
+            is String -> {
+                check(principal != ANONYMOUS_USER) { NOT_AUTHENTICATED }
+                principal
             }
-            is String -> if (principal == "anonymousUser") throw IllegalStateException("Not authenticated") else principal
-            else -> throw IllegalStateException("Not authenticated. Please use a JWT token for API requests.")
+            else -> error("$NOT_AUTHENTICATED. Please use a JWT token for API requests.")
         }
-        return username.toLongOrNull() ?: throw IllegalStateException("Invalid user ID in token")
+
+        return username.toLongOrNull() ?: error("Invalid user ID in token")
+    }
+
+    private companion object {
+        const val NOT_AUTHENTICATED = "Not authenticated"
+        const val ANONYMOUS_USER = "anonymousUser"
     }
 }

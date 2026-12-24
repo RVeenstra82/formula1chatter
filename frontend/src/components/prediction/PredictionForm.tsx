@@ -23,7 +23,7 @@ interface PredictionFormProps {
 const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
   const { user } = useAuth();
   const { t } = useLanguage();
-  
+
   const [prediction, setPrediction] = useState<Prediction>({
     firstPlaceDriverId: '',
     secondPlaceDriverId: '',
@@ -31,29 +31,33 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
     fastestLapDriverId: '',
     driverOfTheDayId: '',
   });
-  
+
   // Fetch active drivers for this race
   const { data: drivers = [], isLoading: isLoadingDrivers } = useQuery<Driver[]>({
     queryKey: ['active-drivers', race.id],
     queryFn: () => api.getActiveDriversForRace(race.id),
   });
-  
+
   // Fetch existing prediction if any
   const { data: existingPrediction, isLoading: isLoadingPrediction } = useQuery({
     queryKey: ['prediction', user?.id, race.id],
     queryFn: () => api.getUserPredictionForRace(user!.id, race.id),
     enabled: !!user && user.id !== undefined && user.id !== null,
   });
-  
+
   // Update prediction state when existing prediction is loaded
   useEffect(() => {
     if (existingPrediction) {
       setPrediction(existingPrediction);
     }
   }, [existingPrediction]);
-  
+
   // Mutation to save prediction
-  const { mutate: savePrediction, isPending: isSaving, error: saveError } = useMutation({
+  const {
+    mutate: savePrediction,
+    isPending: isSaving,
+    error: saveError,
+  } = useMutation({
     mutationFn: () => {
       if (!user) {
         throw new Error('User not authenticated');
@@ -64,7 +68,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
       if (onSuccess) onSuccess();
     },
   });
-  
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || user.id === undefined || user.id === null) {
@@ -73,7 +77,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
     }
     savePrediction();
   };
-  
+
   const handleDriverChange = (field: keyof Prediction, driverId: string) => {
     setPrediction((prev) => ({
       ...prev,
@@ -81,7 +85,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
     }));
   };
 
-  // Build disabled reasons for top-3 only (first/second/third). 
+  // Build disabled reasons for top-3 only (first/second/third).
   // Fastest lap and driver of the day may reuse the same driver.
   const disabledTop3: Record<string, string> = {};
   const top3Selected: Array<[string, keyof Prediction]> = [
@@ -101,12 +105,13 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
       disabledTop3[driverId] = fieldLabels[field];
     }
   });
-  
+
   const isLoading = isLoadingDrivers || isLoadingPrediction;
   const isPast = hasRaceStarted(race.date, race.time);
   const isWithinFiveMinutes = isLessThanFiveMinutes(race.date, race.time);
   const isNotAuthenticated = !user || user.id === undefined || user.id === null;
-  const isDisabled = isLoading || isSaving || race.completed || isPast || isWithinFiveMinutes || isNotAuthenticated;
+  const isDisabled =
+    isLoading || isSaving || race.completed || isPast || isWithinFiveMinutes || isNotAuthenticated;
 
   if (isLoading) {
     return <div className="card p-6 text-slate-300">{t('common.loading')}</div>;
@@ -139,7 +144,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
           {getErrorMessage(saveError, t)}
         </div>
       )}
-      
+
       <DriverSelect
         id="first-place"
         label={t('predict.firstPlace')}
@@ -149,7 +154,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
         disabled={isDisabled}
         disabledReasons={disabledTop3}
       />
-      
+
       <DriverSelect
         id="second-place"
         label={t('predict.secondPlace')}
@@ -159,7 +164,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
         disabled={isDisabled}
         disabledReasons={disabledTop3}
       />
-      
+
       <DriverSelect
         id="third-place"
         label={t('predict.thirdPlace')}
@@ -169,7 +174,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
         disabled={isDisabled}
         disabledReasons={disabledTop3}
       />
-      
+
       <DriverSelect
         id="fastest-lap"
         label={t('predict.fastestLap')}
@@ -179,7 +184,7 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
         disabled={isDisabled}
         disabledReasons={{}}
       />
-      
+
       <DriverSelect
         id="driver-of-the-day"
         label={t('predict.driverOfDay')}
@@ -189,13 +194,9 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
         disabled={isDisabled}
         disabledReasons={{}}
       />
-      
+
       <div className="mt-8">
-        <button 
-          type="submit" 
-          className="btn btn-primary w-full"
-          disabled={isDisabled}
-        >
+        <button type="submit" className="btn btn-primary w-full" disabled={isDisabled}>
           {isSaving ? t('common.loading') : t('predict.submit')}
         </button>
       </div>
@@ -203,4 +204,4 @@ const PredictionForm: React.FC<PredictionFormProps> = ({ race, onSuccess }) => {
   );
 };
 
-export default PredictionForm; 
+export default PredictionForm;

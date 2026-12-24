@@ -58,11 +58,13 @@ const HomePage: React.FC = () => {
     [allRaces]
   );
 
-  const { data: lastRaceResults = [], isLoading: isLoadingLastRace } = useQuery<PredictionResult[]>({
-    queryKey: ['leaderboard', 'race', lastCompletedRace?.id],
-    queryFn: () => api.getRaceLeaderboard(lastCompletedRace!.id),
-    enabled: !!user && !!lastCompletedRace,
-  });
+  const { data: lastRaceResults = [], isLoading: isLoadingLastRace } = useQuery<PredictionResult[]>(
+    {
+      queryKey: ['leaderboard', 'race', lastCompletedRace?.id],
+      queryFn: () => api.getRaceLeaderboard(lastCompletedRace!.id),
+      enabled: !!user && !!lastCompletedRace,
+    }
+  );
 
   // Shares its cache key with YourPredictionPanel, so this costs no extra request.
   const { data: nextRacePrediction } = useQuery<Prediction | null>({
@@ -122,7 +124,9 @@ const HomePage: React.FC = () => {
 
           <div className="relative z-10">
             <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold mb-4 uppercase tracking-f1">
-              <span className="text-f1-red drop-shadow-[0_0_15px_rgba(225,6,0,0.5)]">Formula 1</span>
+              <span className="text-f1-red drop-shadow-[0_0_15px_rgba(225,6,0,0.5)]">
+                Formula 1
+              </span>
               <br />
               <span className="text-white">{t('home.title')}</span>
             </h1>
@@ -245,7 +249,9 @@ const HomePage: React.FC = () => {
           <section>
             <SectionHeading
               title={t('standings.title')}
-              subtitle={hasStandings ? `${leaderboard.length} ${t('standings.participants')}` : undefined}
+              subtitle={
+                hasStandings ? `${leaderboard.length} ${t('standings.participants')}` : undefined
+              }
               action={
                 hasStandings ? (
                   <Link

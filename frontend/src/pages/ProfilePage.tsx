@@ -23,7 +23,7 @@ const ProfilePage: React.FC = () => {
 
   const userRanking = useMemo(() => {
     if (!user || leaderboard.length === 0) return null;
-    const index = leaderboard.findIndex(e => e.userId === user.id);
+    const index = leaderboard.findIndex((e) => e.userId === user.id);
     if (index === -1) return null;
     return { position: index + 1, total: leaderboard.length, score: leaderboard[index].totalScore };
   }, [user, leaderboard]);
@@ -82,7 +82,12 @@ const ProfilePage: React.FC = () => {
         <div className="card p-6 mb-6">
           <div className="flex items-center">
             {user.profilePictureUrl && (
-              <img src={user.profilePictureUrl} alt={user.name} className="w-16 h-16 rounded-full mr-4" loading="lazy" />
+              <img
+                src={user.profilePictureUrl}
+                alt={user.name}
+                className="w-16 h-16 rounded-full mr-4"
+                loading="lazy"
+              />
             )}
             <div>
               <h1 className="text-2xl font-bold text-white">{user.name}</h1>
@@ -97,7 +102,10 @@ const ProfilePage: React.FC = () => {
         <div className="card p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-white">{t('profile.seasonRanking')}</h2>
-            <Link to="/leaderboard" className="text-sm text-f1-red hover:text-red-400 transition-colors">
+            <Link
+              to="/leaderboard"
+              className="text-sm text-f1-red hover:text-red-400 transition-colors"
+            >
               {t('profile.viewLeaderboard')} →
             </Link>
           </div>
@@ -112,12 +120,15 @@ const ProfilePage: React.FC = () => {
             </div>
           ) : userRanking ? (
             <div className="flex items-center gap-4">
-              <div className={`w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold ${positionColorClass(userRanking.position)}`}>
+              <div
+                className={`w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold ${positionColorClass(userRanking.position)}`}
+              >
                 {userRanking.position}
               </div>
               <div>
                 <p className="text-white font-medium">
-                  {userRanking.position}{getOrdinalSuffix(userRanking.position)} {t('leaderboard.of')} {userRanking.total}
+                  {userRanking.position}
+                  {getOrdinalSuffix(userRanking.position)} {t('leaderboard.of')} {userRanking.total}
                 </p>
                 <p className="text-slate-400 text-sm">
                   {userRanking.score} {t('common.points')}
@@ -138,7 +149,9 @@ const ProfilePage: React.FC = () => {
           <p className="text-sm text-slate-400 mb-4">{t('profile.deleteDescription')}</p>
 
           {error && (
-            <div className="mb-4 p-3 rounded-md bg-red-950/50 border border-red-500/30 text-red-400 text-sm">{error}</div>
+            <div className="mb-4 p-3 rounded-md bg-red-950/50 border border-red-500/30 text-red-400 text-sm">
+              {error}
+            </div>
           )}
 
           {!isConfirming ? (
@@ -155,13 +168,17 @@ const ProfilePage: React.FC = () => {
               </p>
 
               <div className="mb-3">
-                <p className="text-xs uppercase tracking-wide text-slate-400 mb-1">{t('profile.nameToType')}</p>
+                <p className="text-xs uppercase tracking-wide text-slate-400 mb-1">
+                  {t('profile.nameToType')}
+                </p>
                 <div className="px-3 py-2 rounded-md bg-f1-surface border border-f1-border text-white inline-block select-none">
                   {user.name}
                 </div>
               </div>
 
-              <label className="block text-sm text-slate-300 mb-1" htmlFor="confirmName">{t('profile.enterYourName')}</label>
+              <label className="block text-sm text-slate-300 mb-1" htmlFor="confirmName">
+                {t('profile.enterYourName')}
+              </label>
               <input
                 id="confirmName"
                 type="text"
@@ -175,7 +192,7 @@ const ProfilePage: React.FC = () => {
                 onDrop={(e) => e.preventDefault()}
                 onContextMenu={(e) => e.preventDefault()}
                 onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'v')) {
+                  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
                     e.preventDefault();
                   }
                 }}

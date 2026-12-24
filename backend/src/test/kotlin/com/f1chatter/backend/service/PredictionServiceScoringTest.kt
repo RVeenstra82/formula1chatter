@@ -3,24 +3,26 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.model.Prediction
 import com.f1chatter.backend.model.Race
 import com.f1chatter.backend.model.User
+import com.f1chatter.backend.repository.ApiCacheRepository
 import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.repository.UserRepository
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.verify
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.data.repository.findByIdOrNull
 import java.time.LocalDate
 import java.time.LocalTime
-import org.springframework.data.repository.findByIdOrNull
-import io.mockk.mockkStatic
 
 class PredictionServiceScoringTest {
     private lateinit var predictionRepository: PredictionRepository
     private lateinit var raceRepository: RaceRepository
     private lateinit var userRepository: UserRepository
     private lateinit var driverService: DriverService
+    private lateinit var apiCacheRepository: ApiCacheRepository
     private lateinit var service: PredictionService
 
     @BeforeEach
@@ -29,7 +31,8 @@ class PredictionServiceScoringTest {
         raceRepository = mockk()
         userRepository = mockk(relaxed = true)
         driverService = mockk(relaxed = true)
-        service = PredictionService(predictionRepository, raceRepository, userRepository, driverService)
+        apiCacheRepository = mockk(relaxed = true)
+        service = PredictionService(predictionRepository, raceRepository, userRepository, apiCacheRepository)
         mockkStatic("org.springframework.data.repository.CrudRepositoryExtensionsKt")
     }
 
@@ -88,11 +91,13 @@ class PredictionServiceScoringTest {
         service.calculateScores(raceId)
 
         // p1 should be 5+3+1+1+1 = 11 ; p2 should be 0+0+0+1+1 = 2
-        verify { predictionRepository.saveAll(match<List<Prediction>> { list ->
-            list.any { it.id == 1L && it.score == 11 } &&
-            list.any { it.id == 2L && it.score == 2 }
-        }) }
+        verify {
+            predictionRepository.saveAll(
+                match<List<Prediction>> { list ->
+                    list.any { it.id == 1L && it.score == 11 } &&
+                        list.any { it.id == 2L && it.score == 2 }
+                }
+            )
+        }
     }
 }
-
-

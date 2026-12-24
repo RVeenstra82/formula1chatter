@@ -16,11 +16,11 @@ import jakarta.persistence.Table
 data class Constructor(
     @Id
     val id: String,
-    
+
     val name: String,
     val nationality: String,
     val url: String,
-    
+
     @OneToMany(mappedBy = "constructor", cascade = [jakarta.persistence.CascadeType.ALL], orphanRemoval = false)
     val drivers: MutableList<Driver> = mutableListOf()
-) 
+)

@@ -1,10 +1,10 @@
 package com.f1chatter.backend.config
 
 import com.f1chatter.backend.service.JwtService
+import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import mu.KotlinLogging
 import org.springframework.core.env.Environment
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -21,7 +21,7 @@ class JwtAuthenticationFilter(
     private val environment: Environment
 ) : OncePerRequestFilter() {
 
-    private val logger = KotlinLogging.logger {}
+    private val log = KotlinLogging.logger {}
 
     private val isDevProfile: Boolean by lazy {
         environment.activeProfiles.contains("dev")
@@ -38,7 +38,7 @@ class JwtAuthenticationFilter(
         if (token != null) {
             // Handle TestUser authentication — dev profile only
             if (token == "test-token" && isDevProfile) {
-                logger.debug { "TestUser authentication detected (dev profile)" }
+                log.debug { "TestUser authentication detected (dev profile)" }
 
                 val userDetails: UserDetails = User.builder()
                     .username("0") // TestUser userId
@@ -54,7 +54,7 @@ class JwtAuthenticationFilter(
                 authToken.details = WebAuthenticationDetailsSource().buildDetails(request)
                 SecurityContextHolder.getContext().authentication = authToken
 
-                logger.debug { "TestUser authentication successful" }
+                log.debug { "TestUser authentication successful" }
             } else if (token != "test-token" && jwtService.isTokenValid(token)) {
                 val userId = jwtService.extractUserId(token)
                 val username = jwtService.extractUsername(token)
@@ -75,10 +75,10 @@ class JwtAuthenticationFilter(
                     authToken.details = WebAuthenticationDetailsSource().buildDetails(request)
                     SecurityContextHolder.getContext().authentication = authToken
 
-                    logger.debug { "JWT authentication successful for user: $username" }
+                    log.debug { "JWT authentication successful for user: $username" }
                 }
             } else {
-                logger.debug { "Invalid JWT token" }
+                log.debug { "Invalid JWT token" }
             }
         }
 

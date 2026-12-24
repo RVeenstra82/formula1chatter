@@ -98,6 +98,27 @@ class DriverServiceTest {
     }
 
     @Test
+    fun `getActiveDriversForRace prefers race drivers over a reserve who stood in`() {
+        // Jolpica's standings list every driver who started a race, so a team can have more
+        // than two. Ranking on start number dropped Bearman (87) for stand-in Hirakawa (50);
+        // the standings position is what actually tells a race seat from a one-off.
+        val raceId = "2026-05"
+        val futureRace = sampleRace(raceId, LocalDate.now().plusDays(10))
+        every { raceRepository.findByIdOrNull(raceId) } returns futureRace
+
+        val haas = Constructor(id = "haas", name = "Haas F1 Team", nationality = "US", url = "")
+        val ocon = Driver(id = "ocon", code = "OCO", permanentNumber = "31", givenName = "Esteban", familyName = "Ocon", dateOfBirth = "", nationality = "FR", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 17)
+        val bearman = Driver(id = "bearman", code = "BEA", permanentNumber = "87", givenName = "Oliver", familyName = "Bearman", dateOfBirth = "", nationality = "GB", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 13)
+        val hirakawa = Driver(id = "ryo_hirakawa", code = "HIR", permanentNumber = "50", givenName = "Ryo", familyName = "Hirakawa", dateOfBirth = "", nationality = "JP", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 21)
+        val camara = Driver(id = "rafael_camara", code = "CAM", permanentNumber = "51", givenName = "Rafael", familyName = "Camara", dateOfBirth = "", nationality = "BR", url = "", constructor = haas, profilePictureUrl = null, standingsPosition = 25)
+        every { driverRepository.findAll() } returns listOf(ocon, hirakawa, camara, bearman)
+
+        val result = driverService.getActiveDriversForRace(raceId)
+
+        assertEquals(listOf("ocon", "bearman"), result.map { it.id })
+    }
+
+    @Test
     fun `getActiveDriversForRace keeps a stand-in driver reported by OpenF1`() {
         // OpenF1 reports who is actually at the track, so a substitute for an injured driver
         // must come through untouched even though the stored line-up disagrees.

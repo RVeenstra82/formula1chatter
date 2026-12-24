@@ -6,13 +6,15 @@ import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.util.F1SeasonUtils
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 
+/**
+ * Scheduling is switched on by `SchedulingConfig`, which is disabled under the `seed`
+ * profile so a sync can never overwrite the seeded test data.
+ */
 @Service
-@EnableScheduling
 class DataSyncService(
     private val jolpicaApiService: JolpicaApiService,
     private val openF1ApiService: OpenF1ApiService,

@@ -370,6 +370,7 @@ class JolpicaApiService(
             // the OpenF1 headshot and the constructor assigned by a previous sync.
             driver.profilePictureUrl = existing?.profilePictureUrl
             driver.constructor = existing?.constructor
+            driver.standingsPosition = existing?.standingsPosition
 
             driverRepository.save(driver)
         }
@@ -433,10 +434,11 @@ class JolpicaApiService(
         if (driverStandings.isNotEmpty()) {
             driverStandings.forEach { standingMap ->
                 val driverId = (standingMap["Driver"] as Map<*, *>)["driverId"].toString()
+                val position = standingMap["position"]?.toString()?.toIntOrNull()
                 val constructorsList = (standingMap["Constructors"] as? List<Map<*, *>>).orEmpty()
                 if (constructorsList.isNotEmpty()) {
                     val constructorId = constructorsList[0]["constructorId"].toString()
-                    linkDriverToConstructor(driverId, constructorId)
+                    linkDriverToConstructor(driverId, constructorId, position)
                 }
             }
             logger.info { "Assigned constructors via driver standings" }
@@ -465,11 +467,16 @@ class JolpicaApiService(
         logger.info { "Assigned constructors via per-constructor driver lists" }
     }
 
-    private fun linkDriverToConstructor(driverId: String, constructorId: String) {
+    private fun linkDriverToConstructor(
+        driverId: String,
+        constructorId: String,
+        standingsPosition: Int? = null
+    ) {
         val driver = driverRepository.findByIdOrNull(driverId)
         val constructor = constructorRepository.findByIdOrNull(constructorId)
         if (driver != null && constructor != null) {
             driver.constructor = constructor
+            driver.standingsPosition = standingsPosition
             driverRepository.save(driver)
         }
     }

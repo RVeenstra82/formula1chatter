@@ -52,10 +52,12 @@ class DriverService(
         val racingDrivers = allDrivers.filter { it.constructor != null }
         val driversSource = racingDrivers.ifEmpty { allDrivers }
 
-        // Limit to max 2 per team, consistent ordering for UI
+        // Keep at most two drivers per team. Picking them by start number is arbitrary and
+        // drops a race driver as soon as a reserve stood in for a race, so rank on the
+        // standings instead: a stand-in with one or two races always ends up further down.
         val perTeamCount = mutableMapOf<String?, Int>()
         val filtered = driversSource
-            .sortedWith(driverDisplayOrder)
+            .sortedWith(raceSeatOrder)
             .filter { driver ->
                 val teamId = driver.constructor?.id
                 val count = perTeamCount.getOrDefault(teamId, 0)
@@ -67,8 +69,17 @@ class DriverService(
                 }
             }
 
-        return filtered.map { mapToDto(it) }
+        return filtered.sortedWith(driverDisplayOrder).map { mapToDto(it) }
     }
+
+    /** Most likely to hold a race seat first; drivers outside the standings come last. */
+    private val raceSeatOrder = compareBy<Driver>(
+        { it.constructor?.name ?: "" },
+        { it.standingsPosition ?: Int.MAX_VALUE },
+        { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
+        { it.familyName },
+        { it.givenName }
+    )
 
     private val driverDisplayOrder = compareBy<Driver>(
         { it.constructor?.name.orEmpty() },

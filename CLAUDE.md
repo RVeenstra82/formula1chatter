@@ -9,10 +9,11 @@ Formula 1 Chatter is an F1 prediction platform where users predict race podiums,
 ## Tech Stack
 
 - **Backend:** Kotlin + Spring Boot 3 (JVM 17), JPA/Hibernate, PostgreSQL
-- **Frontend:** React 19 + TypeScript, Vite, Tailwind CSS + MUI, React Query
+- **Frontend:** React 19 + TypeScript, Vite, Tailwind CSS, React Query
 - **Auth:** Facebook OAuth2 → JWT tokens stored in localStorage
 - **External APIs:** Jolpica (F1 race data), OpenF1 (driver photos)
 - **Deployment:** Backend on Render, frontend on Vercel
+- Always check for TypeScript strict-mode/null-safety issues after frontend edits. Always verify correct data path expressions by reading the actual data model files first.
 
 ## Build & Run Commands
 
@@ -31,6 +32,8 @@ npm run dev          # starts backend + frontend concurrently
 ./gradlew test --tests "*.PredictionServiceTest.testMethodName"  # single test method
 ./gradlew compileKotlin              # quick compilation check
 ./gradlew jacocoTestReport           # test coverage → build/reports/jacoco/
+./gradlew detektAll                  # static analysis with type resolution
+./gradlew detektFormat               # auto-fix the formatting rules detekt can fix
 ```
 
 ### Frontend (from `frontend/`)
@@ -38,6 +41,9 @@ npm run dev          # starts backend + frontend concurrently
 npm run dev              # Vite dev server on :5173 (proxies /api → :8090)
 npm run build            # tsc + vite build
 npm run lint             # ESLint
+npm run format           # Prettier, rewrite files
+npm run format:check     # Prettier, verify only (what CI runs)
+npx playwright install   # required once, and again after @playwright/test updates
 npx playwright test      # run all E2E tests
 npx playwright test tests/auth.spec.ts              # single test file
 npx playwright test --headed                         # run with browser visible
@@ -84,8 +90,11 @@ Frontend (React SPA) → Axios client with JWT interceptor → Spring Boot REST 
 6. Axios interceptor attaches `Authorization: Bearer {token}` to all requests
 7. `JwtAuthenticationFilter` validates JWT on each backend request
 
-### Admin Authorization
-Admin status is determined by checking the user's email/Facebook ID in `UserService`. The `isAdmin` flag is included in the `UserDto` and JWT-derived user object. Admin endpoints are at `/api/admin/**`.
+### Prediction Privacy
+Predictions are private until nobody can still submit or change one. `PredictionService.arePredictionsRevealed()` is the single rule: a race is revealed once it is completed or its prediction window has closed (5 minutes before the start). Endpoints returning the whole field throw `PredictionsNotRevealedException` → 403 before that point, and `/predictions/user/{id}/...` returns 403 unless the id is the caller's own.
+
+### Seasons
+`F1SeasonUtils.getCurrentSeason()` is the calendar year and is for the *sync* side only — it answers "which season should we fetch?". Read paths use `SeasonResolver.displaySeason()`, which falls back to the latest season holding data. Without that, the app empties out on 1 January, before the new calendar is published.
 
 ### Scoring System
 - 5 pts: correct 1st place
@@ -101,6 +110,11 @@ Scheduled with `@Scheduled` cron expressions. Syncs races weekly, drivers weekly
 ### External API Rate Limiting
 Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, stops after 2 consecutive errors. Responses are cached in `ApiCache` table.
 
+## Workflow
+
+- Before starting implementation, ask clarifying questions about the user's preferred approach rather than diving into lengthy analysis/planning. If the user suggests a specific approach, follow it.
+- When making git operations, NEVER use `git reset --hard` without explicitly warning about uncommitted changes first. Always run `git stash` before any destructive git operation.
+
 ## Git Workflow
 
 - **Never commit directly to `main`.** Always create a feature branch first.
@@ -108,11 +122,41 @@ Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, st
 - Use `/branch` skill to create and switch to a new branch.
 - When work is done, commit on the feature branch and create a PR to `main`.
 - Load `.env` before starting dev: `export $(cat .env | xargs) && npm run dev`
+- **After creating a PR**, suggest reviewing the PR with `/review-pr` — do NOT suggest merging directly.
+
+## Testing
+
+- Always ensure ALL tests pass before considering a task complete, including pre-existing test failures. Run the full test suite and fix any failures, not just tests related to the current change.
+- When fixing tests, do NOT create new test classes if existing test classes already cover the same service/component. Add tests to the existing class and follow its patterns.
+
+## Code Quality Gates
+
+Every PR must have all CI jobs green before it can merge. The jobs run in parallel:
+Backend CI → *Build & Test* and *Detekt*; Frontend CI → *Lint*, *Build* and *E2E*.
+
+- **Detekt** (`backend/detekt.yml`) runs with type resolution over main and test sources.
+  `backend/detekt-test.yml` layers a few documented test-only overrides on top. The config
+  only records deviations from detekt's defaults, and **every deviation needs a comment
+  saying why** — otherwise we are just silencing the tool. Prefer fixing the code, or a
+  narrow `@Suppress` with a reason, over loosening a rule project-wide.
+- `./gradlew detektFormat` fixes the mechanical findings (indentation, import order,
+  trailing space). Run it before reaching for a suppression.
+- **Prettier** owns frontend formatting; `eslint-config-prettier` is applied last in
+  `eslint.config.js` so ESLint never fights it. Run `npm run format` after frontend edits.
+
+## UI & Styling
+
+- When working on UI/styling tasks, implement the change, then describe what it looks like and ask for user feedback before committing. Expect 2-3 iteration rounds for visual work.
 
 ## Key Conventions
 
 - Backend server runs on port **8090** with context path `/api` (so endpoints are like `localhost:8090/api/races`)
 - Vite dev server proxies `/api` requests to `localhost:8090` — frontend code uses relative paths like `/races/next`
 - Use `Map<String, Any>` for mixed-type JSON response maps in Kotlin; convert numbers with `.toString()` when mixing with strings
-- Backend tests use H2 in-memory database with JUnit 5 + MockK/Mockito
+- Backend tests use H2 in-memory database with JUnit 5 + MockK/Mockito. Use `@MockitoBean`, not the deprecated `@MockBean`.
 - Frontend E2E tests use Playwright against `localhost:5173`
+
+### Writing E2E tests
+Import `test` from `./fixtures/test`, never from `@playwright/test`. The shared fixture stubs the API by pathname and **fails a test on any endpoint nothing stubbed**, so the suite needs no backend and no database. When a page starts calling a new endpoint, seed it in `tests/fixtures/test.ts` or stub it in the test with `api.stub()`. Use `loginAs(user)` for authenticated cases.
+
+Do not weaken an assertion to make a test pass. This suite previously went green with no backend running at all — every call failed, every page rendered its error state, and nothing was actually verified. The strict fixture exists to make that impossible.

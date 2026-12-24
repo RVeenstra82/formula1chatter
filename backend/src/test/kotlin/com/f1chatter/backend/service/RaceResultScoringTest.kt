@@ -3,6 +3,7 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.model.Prediction
 import com.f1chatter.backend.model.Race
 import com.f1chatter.backend.model.User
+import com.f1chatter.backend.repository.ApiCacheRepository
 import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.repository.UserRepository
@@ -34,6 +35,7 @@ class RaceResultScoringTest {
     private lateinit var raceRepository: RaceRepository
     private lateinit var userRepository: UserRepository
     private lateinit var driverService: DriverService
+    private lateinit var apiCacheRepository: ApiCacheRepository
     private lateinit var service: PredictionService
 
     private val raceId = "2026-1"
@@ -55,13 +57,23 @@ class RaceResultScoringTest {
     )
 
     private fun user(id: Long, name: String) = User(
-        id = id, facebookId = "fb$id", name = name, email = "$name@test.com", profilePictureUrl = null
+        id = id,
+        facebookId = "fb$id",
+        name = name,
+        email = "$name@test.com",
+        profilePictureUrl = null
     )
 
+    @Suppress("LongParameterList") // one argument per predicted position
     private fun prediction(
-        id: Long, user: User, race: Race,
-        first: String, second: String, third: String,
-        fastestLap: String = "", driverOfDay: String = ""
+        id: Long,
+        user: User,
+        race: Race,
+        first: String,
+        second: String,
+        third: String,
+        fastestLap: String = "",
+        driverOfDay: String = ""
     ) = Prediction(
         id = id, user = user, race = race,
         firstPlaceDriverId = first, secondPlaceDriverId = second,
@@ -75,7 +87,8 @@ class RaceResultScoringTest {
         raceRepository = mockk()
         userRepository = mockk(relaxed = true)
         driverService = mockk(relaxed = true)
-        service = PredictionService(predictionRepository, raceRepository, userRepository, driverService)
+        apiCacheRepository = mockk(relaxed = true)
+        service = PredictionService(predictionRepository, raceRepository, userRepository, apiCacheRepository)
         mockkStatic("org.springframework.data.repository.CrudRepositoryExtensionsKt")
     }
 
@@ -86,9 +99,13 @@ class RaceResultScoringTest {
 
         service.calculateScores(raceId)
 
-        verify { predictionRepository.saveAll(match<List<Prediction>> { list ->
-            list.size == 1 && list[0].score == expectedScore
-        }) }
+        verify {
+            predictionRepository.saveAll(
+                match<List<Prediction>> { list ->
+                    list.size == 1 && list[0].score == expectedScore
+                }
+            )
+        }
     }
 
     @Nested
@@ -178,11 +195,15 @@ class RaceResultScoringTest {
 
             service.calculateScores(raceId)
 
-            verify { predictionRepository.saveAll(match<List<Prediction>> { list ->
-                list.any { it.id == 1L && it.score == 11 } &&
-                list.any { it.id == 2L && it.score == 0 } &&
-                list.any { it.id == 3L && it.score == 6 }
-            }) }
+            verify {
+                predictionRepository.saveAll(
+                    match<List<Prediction>> { list ->
+                        list.any { it.id == 1L && it.score == 11 } &&
+                            list.any { it.id == 2L && it.score == 0 } &&
+                            list.any { it.id == 3L && it.score == 6 }
+                    }
+                )
+            }
         }
 
         @Test

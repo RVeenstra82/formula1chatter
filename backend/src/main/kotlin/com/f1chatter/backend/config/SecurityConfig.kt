@@ -22,7 +22,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @EnableMethodSecurity
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
-    @org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String
+    @param:org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String,
+    @param:org.springframework.beans.factory.annotation.Value(
+        "\${app.cors.allowed-origins}"
+    ) private val allowedOrigins: List<String>
 ) {
 
     @Bean
@@ -35,9 +38,17 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
+                    .requestMatchers("/sprint-predictions/user/**").authenticated()
+                    // Endpoints below expose participant names, so they stay behind login
+                    .requestMatchers("/predictions/leaderboard").authenticated()
+                    .requestMatchers("/predictions/race/*/results").authenticated()
+                    .requestMatchers("/sprint-predictions/sprint-race/*/results").authenticated()
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()
+                    // The stats page is gated in the UI; without this the API
+                    // still hands out player names and scores to anyone asking.
+                    .requestMatchers("/stats/**").authenticated()
                     .requestMatchers("/**").permitAll()
             }
             .exceptionHandling { exceptions ->
@@ -54,7 +65,7 @@ class SecurityConfig(
             .logout { logout ->
                 logout
                     .logoutUrl("/logout")
-                    .logoutSuccessUrl("${frontendUrl}/")
+                    .logoutSuccessUrl("$frontendUrl/")
                     .invalidateHttpSession(true)
                     .deleteCookies("JSESSIONID")
                     .permitAll()
@@ -71,7 +82,11 @@ class SecurityConfig(
      * Returns 401 with JSON body for unauthenticated API requests
      * instead of redirecting to the OAuth2 login page.
      */
-    private fun apiAuthenticationEntryPoint() = AuthenticationEntryPoint { _: HttpServletRequest, response: HttpServletResponse, _ ->
+    private fun apiAuthenticationEntryPoint() = AuthenticationEntryPoint {
+            _: HttpServletRequest,
+            response: HttpServletResponse,
+            _,
+        ->
         response.status = HttpServletResponse.SC_UNAUTHORIZED
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.writer.write("""{"error":"Not authenticated. Please use a JWT token for API requests."}""")
@@ -80,13 +95,7 @@ class SecurityConfig(
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
-        configuration.allowedOrigins = listOf(
-            "https://formula1chatter.vercel.app",
-            "https://formula1chatter.onrender.com",
-            "http://localhost:3000",
-            "http://localhost:5173",
-            "http://localhost:8090"
-        )
+        configuration.allowedOrigins = allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
         configuration.allowedHeaders = listOf("*")
         configuration.allowCredentials = true

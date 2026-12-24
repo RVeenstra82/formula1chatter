@@ -5,31 +5,50 @@ import { api } from '../api/client';
 import type { Race, PredictionResult } from '../api/client';
 
 import ResultsPodium from '../components/prediction/ResultsPodium';
+import FacebookIcon from '../components/common/FacebookIcon';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const ResultsPage: React.FC = () => {
   const { raceId } = useParams<{ raceId: string }>();
   const navigate = useNavigate();
   const { t } = useLanguage();
-  
+  const { user, login, isLoading: isLoadingAuth } = useAuth();
+
   const { data: race, isLoading: isLoadingRace } = useQuery<Race>({
     queryKey: ['race', raceId],
     queryFn: () => api.getRaceById(raceId!),
     enabled: !!raceId,
   });
 
+  // Results list every participant by name, so it stays behind login.
   const { data: results = [], isLoading: isLoadingResults } = useQuery<PredictionResult[]>({
     queryKey: ['results', raceId],
     queryFn: () => api.getRaceResults(raceId!),
-    enabled: !!raceId && !!race?.completed,
+    enabled: !!user && !!raceId && !!race?.completed,
   });
 
   if (!raceId) {
     return <div>{t('common.raceIdRequired')}</div>;
   }
-  
-  const isLoading = isLoadingRace || isLoadingResults;
-  
+
+  if (!isLoadingAuth && !user) {
+    return (
+      <div className="flex justify-center items-center py-24">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-white mb-4">{t('leaderboard.loginRequired')}</h1>
+          <p className="text-slate-400 mb-6">{t('leaderboard.loginToView')}</p>
+          <button onClick={login} className="btn btn-primary flex items-center mx-auto">
+            <FacebookIcon className="w-4 h-4 mr-2" />
+            {t('predict.loginFacebook')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isLoading = isLoadingAuth || isLoadingRace || isLoadingResults;
+
   if (isLoading) {
     return (
       <div className="animate-pulse">
@@ -68,27 +87,23 @@ const ResultsPage: React.FC = () => {
       </div>
     );
   }
-  
+
   return (
     <div>
       <div className="mb-8 flex justify-between items-center">
-        <button
-          onClick={() => navigate(-1)}
-          className="btn btn-secondary"
-        >
+        <button onClick={() => navigate(-1)} className="btn btn-secondary">
           {t('common.back')}
         </button>
 
-        <Link
-          to={`/races/${race.id}`}
-          className="btn btn-secondary"
-        >
+        <Link to={`/races/${race.id}`} className="btn btn-secondary">
           {t('races.details')}
         </Link>
       </div>
 
       <h1 className="text-3xl font-bold text-white mb-4">{t('results.title')}</h1>
-      <h2 className="text-xl text-slate-300 mb-8">{race.raceName} - {t('races.round')} {race.round}</h2>
+      <h2 className="text-xl text-slate-300 mb-8">
+        {race.raceName} - {t('races.round')} {race.round}
+      </h2>
 
       {results.length === 0 ? (
         <div className="card p-8 text-center">
@@ -123,10 +138,12 @@ const ResultsPage: React.FC = () => {
                         <div className="flex items-center">
                           <span className="font-bold text-white mr-2">{index + 1}</span>
                           {index < 3 && (
-                            <span className={`
+                            <span
+                              className={`
                               inline-block w-6 h-6 rounded-full text-white text-xs flex items-center justify-center
                               ${index === 0 ? 'bg-f1-red' : index === 1 ? 'bg-podium-silver' : 'bg-podium-bronze'}
-                            `}>
+                            `}
+                            >
                               {index + 1}
                             </span>
                           )}
@@ -144,7 +161,9 @@ const ResultsPage: React.FC = () => {
                           <span className="text-slate-300">{result.userName}</span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 border-t border-f1-border text-right font-bold text-white">{result.score} {t('results.pts')}</td>
+                      <td className="px-4 py-3 border-t border-f1-border text-right font-bold text-white">
+                        {result.score} {t('results.pts')}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -157,4 +176,4 @@ const ResultsPage: React.FC = () => {
   );
 };
 
-export default ResultsPage; 
+export default ResultsPage;

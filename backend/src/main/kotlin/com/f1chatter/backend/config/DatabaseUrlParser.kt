@@ -49,7 +49,8 @@ object DatabaseUrlParser {
         if (scheme == null) {
             logger.warn(
                 "DATABASE_URL has an unsupported scheme; expected one of {} or '{}'",
-                SUPPORTED_SCHEMES, JDBC_PREFIX
+                SUPPORTED_SCHEMES,
+                JDBC_PREFIX
             )
             return null
         }

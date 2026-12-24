@@ -18,5 +18,3 @@ class OpenF1HttpClient(
         return if (response.statusCode.is2xxSuccessful) response.body as List<Any>? else null
     }
 }
-
-

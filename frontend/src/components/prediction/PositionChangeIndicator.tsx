@@ -9,7 +9,7 @@ interface PositionChangeIndicatorProps {
 const PositionChangeIndicator: React.FC<PositionChangeIndicatorProps> = ({
   currentPosition,
   previousPosition,
-  className = ''
+  className = '',
 }) => {
   if (!currentPosition || !previousPosition) {
     return null;
@@ -19,7 +19,9 @@ const PositionChangeIndicator: React.FC<PositionChangeIndicatorProps> = ({
 
   if (change === 0) {
     return (
-      <span className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-slate-500 ${className}`}>
+      <span
+        className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-slate-500 ${className}`}
+      >
         -
       </span>
     );
@@ -27,13 +29,17 @@ const PositionChangeIndicator: React.FC<PositionChangeIndicatorProps> = ({
 
   if (change > 0) {
     return (
-      <span className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-green-400 bg-green-500/20 rounded ${className}`}>
+      <span
+        className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-green-400 bg-green-500/20 rounded ${className}`}
+      >
         ↑ {change}
       </span>
     );
   } else {
     return (
-      <span className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-red-400 bg-red-500/20 rounded ${className}`}>
+      <span
+        className={`inline-flex items-center justify-center w-6 h-6 text-xs font-bold text-red-400 bg-red-500/20 rounded ${className}`}
+      >
         ↓ {Math.abs(change)}
       </span>
     );

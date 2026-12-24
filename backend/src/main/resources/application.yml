@@ -28,6 +28,9 @@ jolpica:
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  cors:
+    # Single source of truth for CORS; overridable per environment.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:8090}
 
 openf1:
   api:

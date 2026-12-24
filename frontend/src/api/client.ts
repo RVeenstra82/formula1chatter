@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 // For local development, use proxy. For production, use the Render backend URL
-const baseURL = import.meta.env.VITE_API_URL || 
+const baseURL =
+  import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV ? '/api' : 'https://formula1chatter.onrender.com');
 
 export const apiClient = axios.create({
@@ -54,7 +55,7 @@ export interface Race {
   locality: string;
   date: string;
   time: string;
-  
+
   // Practice sessions
   practice1Date?: string;
   practice1Time?: string;
@@ -62,18 +63,18 @@ export interface Race {
   practice2Time?: string;
   practice3Date?: string;
   practice3Time?: string;
-  
+
   // Qualifying
   qualifyingDate?: string;
   qualifyingTime?: string;
-  
+
   // Sprint weekend information
   isSprintWeekend?: boolean;
   sprintDate?: string;
   sprintTime?: string;
   sprintQualifyingDate?: string;
   sprintQualifyingTime?: string;
-  
+
   firstPlaceDriverId: string | null;
   secondPlaceDriverId: string | null;
   thirdPlaceDriverId: string | null;
@@ -112,6 +113,13 @@ export interface PredictionResult {
   previousSeasonPosition?: number;
 }
 
+export interface SeasonInfo {
+  /** The season the API is serving data for. */
+  season: number;
+  /** True when that is a past season because this year's calendar is unpublished. */
+  isOffSeason: boolean;
+}
+
 export interface LeaderboardEntry {
   userId: number;
   userName: string;
@@ -129,11 +137,11 @@ export interface SprintRace {
   locality: string;
   date: string;
   time: string;
-  
+
   // Sprint qualifying
   sprintQualifyingDate?: string;
   sprintQualifyingTime?: string;
-  
+
   // Sprint race results
   firstPlaceDriverId: string | null;
   secondPlaceDriverId: string | null;
@@ -157,23 +165,46 @@ export interface StatsOverview {
 }
 
 export interface DriverPerformanceStats {
-  driverStats: Array<{ driverCode: string; successRate: number; podiumFinishes: number; totalPredictions: number }>;
+  driverStats: Array<{
+    driverCode: string;
+    successRate: number;
+    podiumFinishes: number;
+    totalPredictions: number;
+  }>;
 }
 
 export interface ConstructorPerformanceStats {
-  constructorStats: Array<{ constructorName: string; successRate: number; correctPredictions: number; totalPredictions: number }>;
+  constructorStats: Array<{
+    constructorName: string;
+    successRate: number;
+    correctPredictions: number;
+    totalPredictions: number;
+  }>;
 }
 
 export interface PredictionAccuracyStats {
-  accuracyByType: Record<string, { accuracy: number; correctPredictions: number; totalPredictions: number }>;
+  accuracyByType: Record<
+    string,
+    { accuracy: number; correctPredictions: number; totalPredictions: number }
+  >;
 }
 
 export interface CircuitDifficultyStats {
-  circuitStats: Array<{ circuitName: string; difficulty: number; accuracy: number; totalPredictions: number }>;
+  circuitStats: Array<{
+    circuitName: string;
+    difficulty: number;
+    accuracy: number;
+    totalPredictions: number;
+  }>;
 }
 
 export interface UserComparisonStats {
-  userStats: Array<{ userName: string; totalScore: number; accuracy: number; averageScore: number }>;
+  userStats: Array<{
+    userName: string;
+    totalScore: number;
+    accuracy: number;
+    averageScore: number;
+  }>;
 }
 
 export interface SeasonProgressStats {
@@ -209,6 +240,11 @@ export const api = {
     return response.data;
   },
 
+  getSeasonInfo: async (): Promise<SeasonInfo> => {
+    const response = await apiClient.get('/races/season-info');
+    return response.data;
+  },
+
   getRaceById: async (id: string): Promise<Race> => {
     const response = await apiClient.get(`/races/${id}`);
     return response.data;
@@ -230,7 +266,10 @@ export const api = {
     return response.data;
   },
 
-  getSprintRaceBySeasonAndRound: async (season: number, round: number): Promise<SprintRace | null> => {
+  getSprintRaceBySeasonAndRound: async (
+    season: number,
+    round: number
+  ): Promise<SprintRace | null> => {
     try {
       const response = await apiClient.get(`/sprint-races/season/${season}/round/${round}`);
       return response.data;
@@ -261,13 +300,21 @@ export const api = {
   },
 
   // Sprint Predictions
-  saveSprintPrediction: async (sprintRaceId: string, prediction: SprintPrediction): Promise<void> => {
+  saveSprintPrediction: async (
+    sprintRaceId: string,
+    prediction: SprintPrediction
+  ): Promise<void> => {
     await apiClient.post(`/sprint-predictions/${sprintRaceId}`, prediction);
   },
 
-  getUserSprintPredictionForRace: async (userId: number, sprintRaceId: string): Promise<SprintPrediction | null> => {
+  getUserSprintPredictionForRace: async (
+    userId: number,
+    sprintRaceId: string
+  ): Promise<SprintPrediction | null> => {
     try {
-      const response = await apiClient.get(`/sprint-predictions/user/${userId}/sprint-race/${sprintRaceId}`);
+      const response = await apiClient.get(
+        `/sprint-predictions/user/${userId}/sprint-race/${sprintRaceId}`
+      );
       return response.data;
     } catch {
       return null;

@@ -11,8 +11,11 @@ interface DriverRepository : JpaRepository<Driver, String> {
     fun findByCodeIgnoreCase(code: String): Driver?
     fun findByPermanentNumber(permanentNumber: String): Driver?
 
-    @Query("SELECT d FROM Driver d WHERE LOWER(CONCAT(d.givenName, ' ', d.familyName)) = LOWER(CONCAT(:givenName, ' ', :familyName))")
-fun findByFullNameIgnoreCase(givenName: String, familyName: String): Driver?
+    @Query(
+        "SELECT d FROM Driver d " +
+            "WHERE LOWER(CONCAT(d.givenName, ' ', d.familyName)) = LOWER(CONCAT(:givenName, ' ', :familyName))"
+    )
+    fun findByFullNameIgnoreCase(givenName: String, familyName: String): Driver?
 
-fun findByConstructorId(constructorId: String): List<Driver>
+    fun findByConstructorId(constructorId: String): List<Driver>
 }

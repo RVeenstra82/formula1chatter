@@ -22,7 +22,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @EnableMethodSecurity
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
-    @org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String
+    @org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String,
+    @org.springframework.beans.factory.annotation.Value("\${app.cors.allowed-origins}") private val allowedOrigins: List<String>
 ) {
 
     @Bean
@@ -35,6 +36,7 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
+                    .requestMatchers("/sprint-predictions/user/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()
@@ -80,13 +82,7 @@ class SecurityConfig(
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
-        configuration.allowedOrigins = listOf(
-            "https://formula1chatter.vercel.app",
-            "https://formula1chatter.onrender.com",
-            "http://localhost:3000",
-            "http://localhost:5173",
-            "http://localhost:8090"
-        )
+        configuration.allowedOrigins = allowedOrigins
         configuration.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "OPTIONS")
         configuration.allowedHeaders = listOf("*")
         configuration.allowCredentials = true

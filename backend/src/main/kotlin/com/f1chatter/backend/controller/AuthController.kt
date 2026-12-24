@@ -60,7 +60,7 @@ class AuthController(
                 if (userId != null) {
                     try {
                         val user = userService.getUserById(userId)
-                        logger.info { "JWT authentication successful for user: ${user.name}" }
+                        logger.debug { "JWT authentication successful for user ${user.id}" }
                         return ResponseEntity.ok(user)
                     } catch (e: Exception) {
                         logger.warn { "JWT authentication failed: ${e.message}" }
@@ -71,7 +71,7 @@ class AuthController(
 
         // Fallback to OAuth2 authentication (for the OAuth2 callback)
         if (principal != null) {
-            logger.info { "OAuth2 principal found: ${principal.name}" }
+            logger.debug { "OAuth2 principal resolved" }
 
             val auth = OAuth2AuthenticationToken(principal, emptyList(), "facebook")
             val user = userService.processOAuthPostLogin(auth)
@@ -79,7 +79,7 @@ class AuthController(
             // Generate JWT token for the user
             val jwtToken = jwtService.generateToken(user.id, user.name, user.email)
 
-            logger.info { "OAuth2 authentication successful, generated JWT for user: ${user.name}" }
+            logger.info { "OAuth2 authentication successful for user ${user.id}" }
 
             // Return both user data and JWT token
             return ResponseEntity.ok(mapOf(
@@ -113,7 +113,7 @@ class AuthController(
         logger.info { "OAuth2 callback endpoint called with principal: ${principal != null}" }
 
         if (principal != null) {
-            logger.info { "OAuth2 callback - principal found: ${principal.name}" }
+            logger.debug { "OAuth2 callback - principal resolved" }
 
             val auth = OAuth2AuthenticationToken(principal, emptyList(), "facebook")
             val user = userService.processOAuthPostLogin(auth)
@@ -121,7 +121,7 @@ class AuthController(
             // Generate JWT token for the user
             val jwtToken = jwtService.generateToken(user.id, user.name, user.email)
 
-            logger.info { "OAuth2 callback successful, generated JWT for user: ${user.name}" }
+            logger.info { "OAuth2 callback successful for user ${user.id}" }
 
             // Redirect to frontend with token and safely-serialized user JSON
             val userMap = mapOf(
@@ -132,7 +132,12 @@ class AuthController(
             )
             val userJson = objectMapper.writeValueAsString(userMap)
             val encodedUserJson = URLEncoder.encode(userJson, StandardCharsets.UTF_8.toString())
-            val redirectUrl = "${frontendUrl}/?token=${jwtToken}&user=${encodedUserJson}"
+
+            // The token goes in the URL fragment, not the query string. A query
+            // string reaches browser history, server and CDN access logs, and
+            // the Referer header of every external request the landing page
+            // makes. Fragments are never sent to any server.
+            val redirectUrl = "${frontendUrl}/#token=${jwtToken}&user=${encodedUserJson}"
 
             return ResponseEntity.status(302)
                 .header("Location", redirectUrl)

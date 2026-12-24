@@ -1,47 +1,76 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/test';
+import { leaderboard, leaderboardTableRows, testUser } from './fixtures/data';
 
-test.describe('Leaderboard Page', () => {
-  test('should load leaderboard page', async ({ page }) => {
-    await page.goto('/leaderboard');
-    
-    // Check that the page loads
-    await expect(page).toHaveTitle(/Formula 1 Chatter/);
-    
-    // Check that we're on the leaderboard page
-    await expect(page).toHaveURL(/.*\/leaderboard/);
+test.describe('Season leaderboard', () => {
+  test.beforeEach(async ({ loginAs }) => {
+    await loginAs(testUser);
   });
 
-  test('should display leaderboard content', async ({ page }) => {
+  test('puts the top three on the podium', async ({ page }) => {
     await page.goto('/leaderboard');
-    
-    // Should have main content
-    await expect(page.locator('main')).toBeVisible();
-    
-    // Should have a title or heading
-    const title = page.locator('h1, h2').first();
-    await expect(title).toBeVisible();
-  });
-
-  test('should handle authentication state', async ({ page }) => {
-    await page.goto('/leaderboard');
-    
-    // Wait for content to load
     await page.waitForLoadState('networkidle');
-    
-    // Should show some content (either leaderboard data or login required)
-    const content = page.locator('main');
-    await expect(content).toBeVisible();
+
+    const main = page.locator('main');
+    for (const entry of leaderboard.slice(0, 3)) {
+      await expect(main.getByText(entry.userName).first()).toBeVisible();
+      await expect(main.getByText(`${entry.totalScore} points`).first()).toBeVisible();
+    }
   });
 
-  test('should have navigation back to home', async ({ page }) => {
+  test('lists ranks four and below in the table, numbered from 4', async ({ page }) => {
     await page.goto('/leaderboard');
-    
-    // Should have navbar with home link
-    const navbar = page.locator('nav');
-    await expect(navbar).toBeVisible();
-    
-    // Should be able to navigate back to home
-    await navbar.getByRole('link').first().click();
-    await expect(page).toHaveURL(/.*\/$/);
+    await page.waitForLoadState('networkidle');
+
+    const rows = page.getByRole('table').locator('tbody tr');
+    await expect(rows).toHaveCount(leaderboardTableRows.length);
+
+    const firstTableRow = rows.first();
+    await expect(firstTableRow).toContainText('4');
+    await expect(firstTableRow).toContainText(leaderboardTableRows[0].userName);
+    await expect(firstTableRow).toContainText(String(leaderboardTableRows[0].totalScore));
+  });
+
+  test('keeps the order the API returned', async ({ page }) => {
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    const names = await page.getByRole('table').locator('tbody tr td:nth-child(2)').allInnerTexts();
+    expect(names.map(n => n.trim())).toEqual(leaderboardTableRows.map(e => e.userName));
+  });
+
+  test('a field of three or fewer shows a message instead of an empty table', async ({ page, api }) => {
+    await api.stub('**/api/predictions/leaderboard*', leaderboard.slice(0, 3));
+
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('table')).toHaveCount(0);
+    await expect(page.locator('main')).toBeVisible();
+  });
+
+  test('an empty season does not blank the page', async ({ page, api }) => {
+    await api.stub('**/api/predictions/leaderboard*', []);
+
+    const crashes: string[] = [];
+    page.on('pageerror', e => crashes.push(e.message));
+
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    expect(crashes).toEqual([]);
+    await expect(page.locator('main')).toBeVisible();
+  });
+
+  test('a failing leaderboard request does not blank the page', async ({ page, api }) => {
+    await api.stub('**/api/predictions/leaderboard*', { error: 'boom' }, 500);
+
+    const crashes: string[] = [];
+    page.on('pageerror', e => crashes.push(e.message));
+
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    expect(crashes).toEqual([]);
+    await expect(page.locator('main')).toBeVisible();
   });
 });

@@ -20,12 +20,17 @@ import io.mockk.mockkStatic
 class RaceServiceTest {
     
     private lateinit var raceRepository: RaceRepository
+    private lateinit var seasonResolver: SeasonResolver
     private lateinit var raceService: RaceService
-    
+
     @BeforeEach
     fun setup() {
         raceRepository = mockk()
-        raceService = RaceService(raceRepository)
+        seasonResolver = mockk()
+        // These tests cover race mapping, not season selection, so the resolver
+        // simply reports the calendar year. SeasonResolverTest covers rollover.
+        every { seasonResolver.displaySeason() } returns F1SeasonUtils.getCurrentSeason()
+        raceService = RaceService(raceRepository, seasonResolver)
         mockkStatic("org.springframework.data.repository.CrudRepositoryExtensionsKt")
     }
     

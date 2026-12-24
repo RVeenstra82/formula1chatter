@@ -1,6 +1,7 @@
 package com.f1chatter.backend.service
 
 import com.f1chatter.backend.dto.PredictionDto
+import com.f1chatter.backend.exception.PredictionsNotRevealedException
 import com.f1chatter.backend.model.Prediction
 import com.f1chatter.backend.model.Race
 import com.f1chatter.backend.model.User
@@ -368,6 +369,58 @@ class PredictionServiceTest {
         // Should NOT throw - race is 10 minutes away
         val result = predictionService.savePrediction(userId, raceId, predictionDto)
         assertNotNull(result)
+    }
+
+    @Test
+    fun `getRaceResults hides everyones predictions while the prediction window is open`() {
+        val raceId = "2023-1"
+        // Race is days away, so predictions are still open and must stay private.
+        val race = createSampleRace(raceId, 2023, 1)
+
+        every { raceRepository.findByIdOrNull(raceId) } returns race
+
+        assertThrows<PredictionsNotRevealedException> {
+            predictionService.getRaceResults(raceId)
+        }
+
+        // Nothing may be read from the database before the reveal check passes.
+        verify(exactly = 0) { predictionRepository.findByRaceIdOrderByScoreDesc(any()) }
+    }
+
+    @Test
+    fun `getRaceResults reveals predictions once the race is completed`() {
+        val raceId = "2023-1"
+        val race = createSampleRace(raceId, 2023, 1).copy(raceCompleted = true)
+
+        every { raceRepository.findByIdOrNull(raceId) } returns race
+        every { predictionRepository.findByRaceIdOrderByScoreDesc(raceId) } returns emptyList()
+        every { predictionRepository.getSeasonLeaderboard(any()) } returns emptyList()
+        every { predictionRepository.getSeasonLeaderboardBeforeRace(any(), any()) } returns emptyList()
+        every { userRepository.findAllById(any()) } returns emptyList()
+
+        val results = predictionService.getRaceResults(raceId)
+
+        assertEquals(0, results.size)
+    }
+
+    @Test
+    fun `getRaceResults reveals predictions once the prediction window has closed`() {
+        val raceId = "2023-1"
+        // Race started an hour ago: nobody can still submit, so revealing is safe.
+        val race = createSampleRace(raceId, 2023, 1).copy(
+            date = LocalDate.now(java.time.ZoneOffset.UTC),
+            time = LocalTime.now(java.time.ZoneOffset.UTC).minusHours(1)
+        )
+
+        every { raceRepository.findByIdOrNull(raceId) } returns race
+        every { predictionRepository.findByRaceIdOrderByScoreDesc(raceId) } returns emptyList()
+        every { predictionRepository.getSeasonLeaderboard(any()) } returns emptyList()
+        every { predictionRepository.getSeasonLeaderboardBeforeRace(any(), any()) } returns emptyList()
+        every { userRepository.findAllById(any()) } returns emptyList()
+
+        val results = predictionService.getRaceResults(raceId)
+
+        assertEquals(0, results.size)
     }
 
     private fun createSampleRace(id: String, season: Int, round: Int): Race {

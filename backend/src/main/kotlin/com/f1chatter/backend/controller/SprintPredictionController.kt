@@ -4,6 +4,7 @@ import com.f1chatter.backend.config.AuthenticationHelper
 import com.f1chatter.backend.dto.SprintPredictionDto
 import com.f1chatter.backend.service.SprintPredictionService
 import com.f1chatter.backend.service.SprintPredictionResultDto
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
@@ -16,7 +17,7 @@ class SprintPredictionController(
     @PostMapping("/{sprintRaceId}")
     fun saveSprintPrediction(
         @PathVariable sprintRaceId: String,
-        @RequestBody predictionDto: SprintPredictionDto
+        @jakarta.validation.Valid @RequestBody predictionDto: SprintPredictionDto
     ): ResponseEntity<Any> {
         return try {
             val userId = authenticationHelper.getAuthenticatedUserId()
@@ -32,6 +33,11 @@ class SprintPredictionController(
         @PathVariable userId: Long,
         @PathVariable sprintRaceId: String
     ): ResponseEntity<SprintPredictionDto> {
+        // A prediction is private until it is revealed: only its owner may read it.
+        if (authenticationHelper.getAuthenticatedUserId() != userId) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
+        }
+
         val prediction = sprintPredictionService.getUserSprintPredictionForRace(userId, sprintRaceId)
         return if (prediction != null) {
             ResponseEntity.ok(prediction)

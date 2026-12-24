@@ -25,4 +25,16 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Playwright tests are not React. Its fixture callbacks take a parameter
+    // named `use`, which the rules-of-hooks rule mistakes for a React Hook.
+    files: ['tests/**/*.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 )

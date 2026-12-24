@@ -11,10 +11,11 @@ import java.util.NoSuchElementException
 
 @Service
 class RaceService(
-    private val raceRepository: RaceRepository
+    private val raceRepository: RaceRepository,
+    private val seasonResolver: SeasonResolver
 ) {
     fun getCurrentSeasonRaces(): List<RaceDto> {
-        val races = raceRepository.findBySeason(F1SeasonUtils.getCurrentSeason())
+        val races = raceRepository.findBySeason(seasonResolver.displaySeason())
         return races.map { mapToDto(it) }
     }
     

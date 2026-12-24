@@ -1,11 +1,14 @@
 package com.f1chatter.backend.config
 
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultMatcher
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -90,10 +93,15 @@ class SecurityConfigTest {
             .andExpect(status().isOk)
     }
 
+    /**
+     * `/races/next` answers 404 when no upcoming race exists, which is the normal state of the
+     * empty test database. Asserting 200 here would test the data, not the filter chain — all
+     * this test cares about is that the request is not rejected by Spring Security.
+     */
     @Test
     fun `GET races-next is publicly accessible`() {
         mockMvc.perform(get("/api/races/next").contextPath("/api"))
-            .andExpect(status().isOk)
+            .andExpect(isNotBlockedBySecurity())
     }
 
     @Test
@@ -112,5 +120,17 @@ class SecurityConfigTest {
     fun `GET stats overview is publicly accessible`() {
         mockMvc.perform(get("/api/stats/overview").contextPath("/api"))
             .andExpect(status().isOk)
+    }
+
+    /**
+     * Passes for any response that reached the controller, and fails on the 401/403 that Spring
+     * Security returns when an endpoint is not public.
+     */
+    private fun isNotBlockedBySecurity() = ResultMatcher { result ->
+        val status = result.response.status
+        assertTrue(
+            status != HttpStatus.UNAUTHORIZED.value() && status != HttpStatus.FORBIDDEN.value(),
+            "Expected the endpoint to be publicly accessible but got HTTP $status"
+        )
     }
 }

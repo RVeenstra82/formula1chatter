@@ -7,7 +7,7 @@ This guide explains how to deploy the Formula 1 Chatter Championship application
 1. Facebook Developer Account
 2. Vercel Account
 3. Render Account
-4. PostgreSQL Database (Render provides this)
+4. Neon Account (free PostgreSQL — see [Step 2b](#step-2b-database-on-neon))
 
 ## Step 1: Facebook App Configuration
 
@@ -46,13 +46,75 @@ Add these environment variables in Render:
 ```
 FACEBOOK_CLIENT_ID=your-facebook-app-id
 FACEBOOK_CLIENT_SECRET=your-facebook-app-secret
+JWT_SECRET=a-long-random-secret
 DATABASE_URL=your-postgresql-connection-string
 ```
 
 ### 2.3 Database Setup
-1. Create a PostgreSQL database in Render
-2. Copy the connection string to `DATABASE_URL`
-3. The application will automatically create tables on first run
+
+**Do not use Render's free PostgreSQL.** It expires 30 days after creation and the data is deleted
+two weeks later, which silently wipes the `users` table and forces everyone to register again. Use
+Neon instead — see [Step 2b](#step-2b-database-on-neon).
+
+The application creates its tables automatically on first run (`ddl-auto: update`), so a fresh
+database needs no migration script.
+
+## Step 2b: Database on Neon
+
+[Neon](https://neon.tech) offers a permanently free Postgres tier (1 GB storage per project, no
+credit card required) that does not expire.
+
+### 2b.1 Create the database
+1. Sign up at [neon.tech](https://neon.tech) and create a project
+2. Pick the region closest to your Render service (`eu-central-1` for Frankfurt)
+3. Copy the connection string from the dashboard. It looks like:
+   ```
+   postgresql://user:password@ep-xxx-yyy.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+   ```
+4. Prefer the **pooled** connection string (the host contains `-pooler`) — it survives Neon's
+   scale-to-zero cycles better than a direct connection.
+
+### 2b.2 Point the backend at Neon
+Set `DATABASE_URL` in Render to the Neon connection string and redeploy. `DatabaseUrlParser`
+converts it to a JDBC URL, strips the credentials into separate properties, and drops libpq-only
+parameters such as `channel_binding` that the JDBC driver does not understand.
+
+### 2b.3 Migrating existing data (optional)
+If the current database still holds data worth keeping:
+```bash
+pg_dump --no-owner --no-acl "<old-connection-string>" > backup.sql
+psql "<neon-connection-string>" < backup.sql
+```
+Run this **before** day 30 of a free Render database — once expired, it is unreadable until you
+upgrade to a paid plan.
+
+### 2b.4 Staying inside the free tier
+Neon's free plan allows 100 CU-hours per project per month, and the compute suspends after about
+five idle minutes. Holding idle connections open would keep it awake around the clock and burn
+that budget, so the `render` profile configures HikariCP with `minimum-idle: 0` and a 60-second
+idle timeout. Do not raise those values without checking the CU-hour usage in the Neon dashboard.
+
+## Step 2c: Keeping the Backend Awake
+
+Render's free web services spin down after 15 minutes without traffic. Beyond the ~60 second cold
+start that causes, a sleeping JVM means the `@Scheduled` jobs in `DataSyncService` and
+`SeasonManagementService` never run — so race results stop being processed and scores stop
+updating.
+
+`.github/workflows/keep-alive.yml` pings `/api/health` every 10 minutes to prevent this. The
+endpoint touches no database, so Neon can still suspend between real requests.
+
+**Setup:** add a repository variable `BACKEND_URL` (Settings → Secrets and variables → Actions →
+Variables) pointing at your Render URL, e.g. `https://formula1chatter.onrender.com`. Without it the
+workflow falls back to that same default.
+
+**Caveats:**
+- 10-minute pings keep the service running ~744 hours in a 31-day month, just inside Render's 750
+  free instance-hours per workspace. A second free web service in the same workspace would exceed
+  it — narrow the cron schedule if that happens.
+- GitHub disables scheduled workflows in repositories with no activity for 60 days, and queues
+  cron runs on a best-effort basis. For a hard guarantee, point an external pinger such as
+  [cron-job.org](https://cron-job.org) at the same URL instead.
 
 ## Step 3: Vercel Frontend Deployment
 
@@ -132,3 +194,18 @@ VITE_API_URL=https://your-render-backend-url.onrender.com/api
 2. Verify database is accessible from Render
 3. Check for migration errors in logs
 4. Ensure database has proper permissions
+
+#### Issue: all users are suddenly gone / everyone has to register again
+- **Cause**: a Render free PostgreSQL database expired and was deleted (30 days after creation,
+  plus a 14-day grace period during which it is already unreadable)
+- **Solution**: move to Neon — see [Step 2b](#step-2b-database-on-neon)
+
+#### Issue: `Unsupported property name` or a malformed JDBC URL on startup
+- **Cause**: a connection string with libpq-only parameters was passed through unchanged
+- **Solution**: the backend strips these in `DatabaseUrlParser`; check the "Resolved JDBC URL" log
+  line on startup and add the offending parameter to `UNSUPPORTED_JDBC_PARAMS` if a new one appears
+
+#### Issue: Neon compute runs out of CU-hours before the month ends
+- **Cause**: connections are being held open, preventing scale-to-zero
+- **Solution**: verify `minimum-idle: 0` in `application-render.yml`, and confirm nothing (a
+  monitor, an uptime checker) is polling an endpoint that queries the database

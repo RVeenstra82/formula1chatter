@@ -33,4 +33,12 @@ class HealthControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.status").value("UP"))
     }
+
+    @Test
+    fun `should expose health below the api context path for the keep-alive cron`() {
+        // When & Then
+        mockMvc.perform(get("/health"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.status").value("UP"))
+    }
 }

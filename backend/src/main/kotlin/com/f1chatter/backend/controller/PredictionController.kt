@@ -6,6 +6,7 @@ import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
 import com.f1chatter.backend.service.PredictionService
 import com.f1chatter.backend.util.F1SeasonUtils
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
@@ -34,6 +35,11 @@ class PredictionController(
         @PathVariable userId: Long,
         @PathVariable raceId: String
     ): ResponseEntity<PredictionDto> {
+        // A prediction is private until it is revealed: only its owner may read it.
+        if (authenticationHelper.getAuthenticatedUserId() != userId) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
+        }
+
         val prediction = predictionService.getUserPredictionForRace(userId, raceId)
         return if (prediction != null) {
             ResponseEntity.ok(prediction)

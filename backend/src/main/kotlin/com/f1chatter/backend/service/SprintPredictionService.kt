@@ -1,6 +1,7 @@
 package com.f1chatter.backend.service
 
 import com.f1chatter.backend.dto.SprintPredictionDto
+import com.f1chatter.backend.exception.PredictionsNotRevealedException
 import com.f1chatter.backend.model.SprintPrediction
 import com.f1chatter.backend.model.SprintRace
 import com.f1chatter.backend.model.User
@@ -47,7 +48,14 @@ class SprintPredictionService(
         }
     }
     
-    private fun isSprintPredictionsClosed(sprintRace: SprintRace): Boolean {
+    /**
+     * Sprint predictions become public only once nobody can still submit or change one.
+     * Before that moment, revealing them would let anyone copy a rival's picks.
+     */
+    fun areSprintPredictionsRevealed(sprintRace: SprintRace): Boolean =
+        sprintRace.sprintCompleted || isSprintPredictionsClosed(sprintRace)
+
+    internal fun isSprintPredictionsClosed(sprintRace: SprintRace): Boolean {
         val now = LocalDateTime.now(ZoneOffset.UTC)
         // Treat sprint race time as UTC time to match frontend behavior
         val sprintRaceDateTime = LocalDateTime.of(sprintRace.date, sprintRace.time)
@@ -135,9 +143,17 @@ class SprintPredictionService(
     }
     
     fun getSprintRaceResults(sprintRaceId: String): List<SprintPredictionResultDto> {
+        val sprintRace = sprintRaceRepository.findByIdOrNull(sprintRaceId)
+            ?: throw NoSuchElementException("Sprint race not found")
+
+        if (!areSprintPredictionsRevealed(sprintRace)) {
+            throw PredictionsNotRevealedException(
+                "Predictions for this sprint race stay hidden until the prediction window closes."
+            )
+        }
+
         val predictions = sprintPredictionRepository.findBySprintRaceIdOrderByScoreDesc(sprintRaceId)
-        val sprintRace = sprintRaceRepository.findByIdOrNull(sprintRaceId) ?: throw NoSuchElementException("Sprint race not found")
-        
+
         return predictions.map { prediction ->
             SprintPredictionResultDto(
                 userId = prediction.user.id!!,

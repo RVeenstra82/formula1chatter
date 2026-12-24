@@ -1,5 +1,6 @@
 package com.f1chatter.backend.config
 
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -82,6 +83,12 @@ class SecurityConfigTest {
             .andExpect(status().isUnauthorized)
     }
 
+    @Test
+    fun `GET sprint-predictions-user requires authentication`() {
+        mockMvc.perform(get("/api/sprint-predictions/user/1/sprint-race/2026-1").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
+    }
+
     // ===== Endpoints that MUST be publicly accessible =====
 
     @Test
@@ -92,8 +99,15 @@ class SecurityConfigTest {
 
     @Test
     fun `GET races-next is publicly accessible`() {
-        mockMvc.perform(get("/api/races/next").contextPath("/api"))
-            .andExpect(status().isOk)
+        // /races/next legitimately 404s when no upcoming race exists (e.g. after the
+        // final round of a season), so only the absence of 401/403 proves public access.
+        val status = mockMvc.perform(get("/api/races/next").contextPath("/api"))
+            .andReturn().response.status
+
+        assertTrue(
+            status == 200 || status == 404,
+            "Expected 200 or 404 for a public endpoint, but was $status"
+        )
     }
 
     @Test

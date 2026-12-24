@@ -10,6 +10,8 @@ import java.util.NoSuchElementException
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
@@ -18,6 +20,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 
@@ -44,6 +47,32 @@ class SprintPredictionControllerTest {
             "thirdPlaceDriverId": "leclerc"
         }
     """.trimIndent()
+
+    @Test
+    @WithMockUser(username = "42")
+    fun `should forbid reading another users sprint prediction`() {
+        mockMvc.perform(get("/api/sprint-predictions/user/99/sprint-race/2026-1").contextPath("/api"))
+            .andExpect(status().isForbidden)
+
+        verify(sprintPredictionService, never()).getUserSprintPredictionForRace(any(), any())
+    }
+
+    @Test
+    @WithMockUser(username = "42")
+    fun `should allow reading your own sprint prediction`() {
+        whenever(sprintPredictionService.getUserSprintPredictionForRace(eq(42L), eq("2026-1")))
+            .thenReturn(
+                SprintPredictionDto(
+                    firstPlaceDriverId = "verstappen",
+                    secondPlaceDriverId = "norris",
+                    thirdPlaceDriverId = "leclerc"
+                )
+            )
+
+        mockMvc.perform(get("/api/sprint-predictions/user/42/sprint-race/2026-1").contextPath("/api"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.firstPlaceDriverId").value("verstappen"))
+    }
 
     @Test
     fun `should return 401 when saving sprint prediction without authentication`() {

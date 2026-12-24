@@ -4,6 +4,7 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.dto.LeaderboardEntryDto
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
+import com.f1chatter.backend.exception.PredictionsNotRevealedException
 import com.f1chatter.backend.model.Prediction
 import com.f1chatter.backend.model.Race
 import com.f1chatter.backend.model.User
@@ -54,7 +55,13 @@ class PredictionService(
         }
     }
     
-    private fun isPredictionsClosed(race: Race): Boolean {
+    /**
+     * Predictions become public only once nobody can still submit or change one.
+     * Before that moment, revealing them would let anyone copy a rival's picks.
+     */
+    fun arePredictionsRevealed(race: Race): Boolean = race.raceCompleted || isPredictionsClosed(race)
+
+    internal fun isPredictionsClosed(race: Race): Boolean {
         val now = LocalDateTime.now(ZoneOffset.UTC)
         // Treat race time as UTC time to match frontend behavior
         val raceDateTime = LocalDateTime.of(race.date, race.time)
@@ -162,9 +169,16 @@ class PredictionService(
     }
     
     fun getRaceResults(raceId: String): List<PredictionResultDto> {
-        val predictions = predictionRepository.findByRaceIdOrderByScoreDesc(raceId)
         val race = raceRepository.findByIdOrNull(raceId) ?: throw NoSuchElementException("Race not found")
-        
+
+        if (!arePredictionsRevealed(race)) {
+            throw PredictionsNotRevealedException(
+                "Predictions for this race stay hidden until the prediction window closes."
+            )
+        }
+
+        val predictions = predictionRepository.findByRaceIdOrderByScoreDesc(raceId)
+
         // Get current season leaderboard to calculate position changes
         val currentSeasonLeaderboard = getSeasonLeaderboard(race.season)
         val currentPositions = currentSeasonLeaderboard.mapIndexed { index, entry -> 

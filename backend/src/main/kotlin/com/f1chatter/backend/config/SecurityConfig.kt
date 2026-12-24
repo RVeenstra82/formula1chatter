@@ -35,6 +35,7 @@ class SecurityConfig(
                 auth
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
+                    .requestMatchers("/sprint-predictions/user/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()

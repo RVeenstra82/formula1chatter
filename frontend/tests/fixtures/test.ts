@@ -117,6 +117,7 @@ export const test = base.extend<Fixtures & WorkerOptions>({
       await api.stub('**/api/races/current-season', [completedRace, upcomingRace]);
       await api.stub('**/api/races/upcoming', [upcomingRace]);
       await api.stub('**/api/races/next', upcomingRace);
+      await api.stub('**/api/races/season-info', { season: upcomingRace.season, isOffSeason: false });
       await api.stub(`**/api/races/${upcomingRace.id}`, upcomingRace);
       await api.stub(`**/api/races/${completedRace.id}`, completedRace);
       await api.stub('**/api/drivers', drivers);

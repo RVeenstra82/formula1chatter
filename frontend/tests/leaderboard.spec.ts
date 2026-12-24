@@ -61,6 +61,26 @@ test.describe('Season leaderboard', () => {
     await expect(page.locator('main')).toBeVisible();
   });
 
+  test('labels the standings when the season is over', async ({ page, api }) => {
+    await api.stub('**/api/races/season-info', { season: 2026, isOffSeason: true });
+
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    const banner = page.getByTestId('off-season-banner');
+    await expect(banner).toBeVisible();
+    // The year must be interpolated, not left as a literal placeholder.
+    await expect(banner).toContainText('2026');
+    await expect(banner).not.toContainText('{season}');
+  });
+
+  test('shows no off-season banner during a running season', async ({ page }) => {
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByTestId('off-season-banner')).toHaveCount(0);
+  });
+
   test('a failing leaderboard request does not blank the page', async ({ page, api }) => {
     await api.stub('**/api/predictions/leaderboard*', { error: 'boom' }, 500);
 

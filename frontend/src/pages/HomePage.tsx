@@ -43,9 +43,11 @@ const HomePage: React.FC = () => {
     queryFn: () => api.getCurrentSeasonRaces(),
   });
 
+  // Only fetched once logged in: participant names are not public information.
   const { data: leaderboard = [], isLoading: isLoadingLeaderboard } = useQuery<LeaderboardEntry[]>({
     queryKey: ['leaderboard', 'season'],
     queryFn: () => api.getLeaderboard(),
+    enabled: !!user,
   });
 
   const lastCompletedRace = useMemo(
@@ -59,7 +61,7 @@ const HomePage: React.FC = () => {
   const { data: lastRaceResults = [], isLoading: isLoadingLastRace } = useQuery<PredictionResult[]>({
     queryKey: ['leaderboard', 'race', lastCompletedRace?.id],
     queryFn: () => api.getRaceLeaderboard(lastCompletedRace!.id),
-    enabled: !!lastCompletedRace,
+    enabled: !!user && !!lastCompletedRace,
   });
 
   // Shares its cache key with YourPredictionPanel, so this costs no extra request.
@@ -153,31 +155,24 @@ const HomePage: React.FC = () => {
             )}
           </div>
 
+          {/* No participant names before login — the standings stay behind the login. */}
           <div>
-            <SectionHeading
-              title={t('standings.title')}
-              action={
-                hasStandings ? (
-                  <Link
-                    to="/leaderboard"
-                    className="text-xs uppercase tracking-f1 text-slate-400 hover:text-f1-red transition-colors"
-                  >
-                    {t('standings.viewAll')}
-                  </Link>
-                ) : undefined
-              }
-            />
-            <div className="card">
-              {hasStandings ? (
-                <StandingsTable
-                  entries={leaderboard}
-                  limit={5}
-                  compact
-                  isLoading={isLoadingLeaderboard}
-                />
-              ) : (
-                <p className="text-sm text-slate-400 font-body">{t('standings.empty')}</p>
-              )}
+            <SectionHeading title={t('standings.title')} />
+            <div className="card flex flex-col items-start gap-3">
+              <span aria-hidden="true" className="text-slate-600">
+                <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1.5}
+                    d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"
+                  />
+                </svg>
+              </span>
+              <p className="text-sm text-slate-400 font-body">{t('leaderboard.loginToView')}</p>
+              <button onClick={login} className="btn btn-secondary">
+                {t('common.login')}
+              </button>
             </div>
           </div>
         </div>

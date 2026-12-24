@@ -10,21 +10,28 @@ import org.springframework.stereotype.Repository
 @Repository
 interface PredictionRepository : JpaRepository<Prediction, Long> {
     fun findByUserAndRace(user: User, race: Race): Prediction?
-    
+
     fun findByRaceOrderByScoreDesc(race: Race): List<Prediction>
-    
+
     @Query("SELECT p FROM Prediction p WHERE p.race.id = :raceId ORDER BY p.score DESC")
     fun findByRaceIdOrderByScoreDesc(raceId: String): List<Prediction>
-    
+
     @Query("SELECT SUM(p.score) FROM Prediction p WHERE p.user.id = :userId AND p.race.season = :season")
     fun getTotalScoreByUserIdAndSeason(userId: Long, season: Int): Int
-    
-    @Query("SELECT p.user.id as userId, SUM(p.score) as totalScore FROM Prediction p WHERE p.race.season = :season GROUP BY p.user.id ORDER BY totalScore DESC")
+
+    @Query(
+        "SELECT p.user.id as userId, SUM(p.score) as totalScore FROM Prediction p " +
+            "WHERE p.race.season = :season GROUP BY p.user.id ORDER BY totalScore DESC"
+    )
     fun getSeasonLeaderboard(season: Int): List<UserScoreProjection>
-    
-    @Query("SELECT p.user.id as userId, SUM(p.score) as totalScore FROM Prediction p WHERE p.race.season = :season AND p.race.round < :round GROUP BY p.user.id ORDER BY totalScore DESC")
+
+    @Query(
+        "SELECT p.user.id as userId, SUM(p.score) as totalScore FROM Prediction p " +
+            "WHERE p.race.season = :season AND p.race.round < :round " +
+            "GROUP BY p.user.id ORDER BY totalScore DESC"
+    )
     fun getSeasonLeaderboardBeforeRace(season: Int, round: Int): List<UserScoreProjection>
-    
+
     @Query("SELECT p FROM Prediction p WHERE p.race.season = :season")
     fun findBySeason(season: Int): List<Prediction>
 
@@ -35,4 +42,4 @@ interface PredictionRepository : JpaRepository<Prediction, Long> {
 
     @Query("SELECT AVG(p.score) FROM Prediction p WHERE p.score IS NOT NULL")
     fun getAverageScore(): Double?
-} 
+}

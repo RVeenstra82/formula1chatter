@@ -1,22 +1,80 @@
 package com.f1chatter.backend.service
 
+import com.f1chatter.backend.model.ApiCache
+import com.f1chatter.backend.repository.ApiCacheRepository
+import com.f1chatter.backend.repository.DriverRepository
 import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.RaceRepository
-import com.f1chatter.backend.repository.DriverRepository
 import com.f1chatter.backend.repository.UserRepository
+import com.fasterxml.jackson.core.type.TypeReference
+import com.fasterxml.jackson.databind.ObjectMapper
+import mu.KotlinLogging
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
+import java.time.LocalDateTime
 
 @Service
 class StatsService(
     private val predictionRepository: PredictionRepository,
     private val raceRepository: RaceRepository,
     private val driverRepository: DriverRepository,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val apiCacheRepository: ApiCacheRepository,
+    private val objectMapper: ObjectMapper
 ) {
+    private val logger = KotlinLogging.logger {}
+    private val statsCacheTtlHours = 1L
+
+    private val mapTypeRef = object : TypeReference<Map<String, Any?>>() {}
+
+    /**
+     * Check L2 database cache for stats. If found, return it (Caffeine L1 will auto-store via @Cacheable).
+     * If not found, return null so the caller computes the result.
+     */
+    private fun getFromDbCache(cacheKey: String): Map<String, Any?>? {
+        return try {
+            val cached = apiCacheRepository.findValidCacheByUrl("stats://$cacheKey", LocalDateTime.now())
+            if (cached != null) {
+                logger.debug { "Stats cache hit (L2 database) for $cacheKey" }
+                objectMapper.readValue(cached.responseData, mapTypeRef)
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            logger.warn(e) { "Failed to load stats from database cache for $cacheKey" }
+            null
+        }
+    }
+
+    /**
+     * Store computed stats in L2 database cache for survival across server restarts.
+     */
+    private fun storeInDbCache(cacheKey: String, result: Map<String, Any?>) {
+        try {
+            val json = objectMapper.writeValueAsString(result)
+            val now = LocalDateTime.now()
+            apiCacheRepository.save(
+                ApiCache(
+                    url = "stats://$cacheKey",
+                    responseData = json,
+                    lastFetched = now,
+                    expiresAt = now.plusHours(statsCacheTtlHours),
+                    responseSize = json.toByteArray().size
+                )
+            )
+            logger.debug { "Stored stats in database cache (L2) for $cacheKey" }
+        } catch (e: Exception) {
+            logger.warn(e) { "Failed to store stats in database cache for $cacheKey" }
+        }
+    }
 
     @Cacheable("stats", key = "'driverPerformance'")
     fun getDriverPerformanceStats(): Map<String, Any> {
+        getFromDbCache("driverPerformance")?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as Map<String, Any>
+        }
+
         val completedRaces = raceRepository.findCompletedRacesWithPredictions()
         val allDrivers = driverRepository.findAll()
 
@@ -26,19 +84,17 @@ class StatsService(
         val driverStats = allDrivers.map { driver ->
             val podiumFinishes = completedRaces.count { race ->
                 race.firstPlaceDriverId == driver.id ||
-                race.secondPlaceDriverId == driver.id ||
-                race.thirdPlaceDriverId == driver.id
+                    race.secondPlaceDriverId == driver.id ||
+                    race.thirdPlaceDriverId == driver.id
             }
 
             val totalPredictions = allPredictions.count { prediction ->
                 prediction.firstPlaceDriverId == driver.id ||
-                prediction.secondPlaceDriverId == driver.id ||
-                prediction.thirdPlaceDriverId == driver.id
+                    prediction.secondPlaceDriverId == driver.id ||
+                    prediction.thirdPlaceDriverId == driver.id
             }
 
-            val successRate = if (totalPredictions > 0) {
-                (podiumFinishes.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val successRate = percentage(podiumFinishes, totalPredictions)
 
             mapOf(
                 "driverId" to driver.id,
@@ -52,15 +108,22 @@ class StatsService(
             )
         }.sortedByDescending { it["successRate"] as Double }
 
-        return mapOf(
+        val result = mapOf(
             "driverStats" to driverStats,
             "totalRaces" to completedRaces.size,
             "totalDrivers" to allDrivers.size
         )
+        storeInDbCache("driverPerformance", result)
+        return result
     }
 
     @Cacheable("stats", key = "'predictionAccuracy'")
     fun getPredictionAccuracyStats(): Map<String, Any> {
+        getFromDbCache("predictionAccuracy")?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as Map<String, Any>
+        }
+
         val completedRaces = raceRepository.findCompletedRacesWithPredictions()
 
         val predictionTypes = listOf("firstPlace", "secondPlace", "thirdPlace", "fastestLap", "driverOfTheDay")
@@ -82,9 +145,7 @@ class StatsService(
                 }
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             mapOf(
                 "totalPredictions" to totalPredictions,
@@ -93,14 +154,21 @@ class StatsService(
             )
         }
 
-        return mapOf(
+        val result = mapOf(
             "accuracyByType" to accuracyByType,
             "totalRaces" to completedRaces.size
         )
+        storeInDbCache("predictionAccuracy", result)
+        return result
     }
 
     @Cacheable("stats", key = "'circuitDifficulty'")
     fun getCircuitDifficultyStats(): Map<String, Any> {
+        getFromDbCache("circuitDifficulty")?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as Map<String, Any>
+        }
+
         val completedRaces = raceRepository.findCompletedRacesWithPredictions()
 
         val circuitStats = completedRaces.groupBy { it.circuitName }.mapValues { (circuitName, races) ->
@@ -108,34 +176,39 @@ class StatsService(
             val correctPredictions = races.sumOf { race ->
                 race.predictions.count { prediction ->
                     (prediction.firstPlaceDriverId == race.firstPlaceDriverId) ||
-                    (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
-                    (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId)
+                        (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
+                        (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId)
                 }
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             mapOf(
                 "circuitName" to circuitName,
                 "totalPredictions" to totalPredictions,
                 "correctPredictions" to correctPredictions,
                 "accuracy" to accuracy,
-                "difficulty" to (100 - accuracy), // Higher difficulty = lower accuracy
+                "difficulty" to (PERCENT - accuracy), // Higher difficulty = lower accuracy
                 "raceCount" to races.size,
                 "country" to races.first().country
             )
         }.values.sortedBy { it["difficulty"] as Double }
 
-        return mapOf(
+        val result = mapOf(
             "circuitStats" to circuitStats,
             "totalCircuits" to circuitStats.size
         )
+        storeInDbCache("circuitDifficulty", result)
+        return result
     }
 
     @Cacheable("stats", key = "'userComparison'")
     fun getUserComparisonStats(): Map<String, Any> {
+        getFromDbCache("userComparison")?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as Map<String, Any>
+        }
+
         val users = userRepository.findAll()
         val completedRaces = raceRepository.findCompletedRacesWithPredictions()
 
@@ -149,15 +222,13 @@ class StatsService(
             val correctPredictions = userPredictions.count { prediction ->
                 val race = prediction.race
                 (prediction.firstPlaceDriverId == race.firstPlaceDriverId) ||
-                (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
-                (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
-                (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
-                (prediction.driverOfTheDayId == race.driverOfTheDayId)
+                    (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
+                    (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
+                    (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
+                    (prediction.driverOfTheDayId == race.driverOfTheDayId)
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             val totalScore = userPredictions.sumOf { it.score ?: 0 }
 
@@ -173,33 +244,40 @@ class StatsService(
             )
         }.sortedByDescending { it["totalScore"] as Int }
 
-        return mapOf(
+        val result = mapOf(
             "userStats" to userStats,
             "totalUsers" to users.size
         )
+        storeInDbCache("userComparison", result)
+        return result
     }
 
     @Cacheable("stats", key = "'seasonProgress'")
     fun getSeasonProgressStats(): Map<String, Any> {
+        getFromDbCache("seasonProgress")?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as Map<String, Any>
+        }
+
         val completedRaces = raceRepository.findCompletedRacesWithPredictions().sortedBy { it.round }
 
         val raceProgress = completedRaces.map { race ->
             val totalPredictions = race.predictions.size
             val correctPredictions = race.predictions.count { prediction ->
                 (prediction.firstPlaceDriverId == race.firstPlaceDriverId) ||
-                (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
-                (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
-                (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
-                (prediction.driverOfTheDayId == race.driverOfTheDayId)
+                    (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
+                    (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
+                    (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
+                    (prediction.driverOfTheDayId == race.driverOfTheDayId)
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             val averageScore = if (totalPredictions > 0) {
                 race.predictions.sumOf { it.score ?: 0 }.toDouble() / totalPredictions
-            } else 0.0
+            } else {
+                0.0
+            }
 
             mapOf(
                 "raceId" to race.id,
@@ -214,14 +292,21 @@ class StatsService(
             )
         }
 
-        return mapOf(
+        val result = mapOf(
             "raceProgress" to raceProgress,
             "totalRaces" to completedRaces.size
         )
+        storeInDbCache("seasonProgress", result)
+        return result
     }
 
     @Cacheable("stats", key = "'constructorPerformance'")
     fun getConstructorPerformanceStats(): Map<String, Any> {
+        getFromDbCache("constructorPerformance")?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as Map<String, Any>
+        }
+
         val completedRaces = raceRepository.findCompletedRacesWithPredictions()
         val allDrivers = driverRepository.findAll()
         val constructors = allDrivers.mapNotNull { it.constructor }.distinctBy { it.id }
@@ -229,11 +314,11 @@ class StatsService(
         // Pre-build driver-to-constructor map
         val driverIdsByConstructor = allDrivers
             .filter { it.constructor != null }
-            .groupBy { it.constructor!!.id }
+            .groupBy { checkNotNull(it.constructor).id }
             .mapValues { (_, drivers) -> drivers.map { it.id }.toSet() }
 
         val constructorStats = constructors.map { constructor ->
-            val driverIds = driverIdsByConstructor[constructor.id] ?: emptySet()
+            val driverIds = driverIdsByConstructor[constructor.id].orEmpty()
 
             val correctPredictions = completedRaces.sumOf { race ->
                 race.predictions.count { prediction ->
@@ -249,7 +334,7 @@ class StatsService(
                     )
 
                     predictedDrivers.any { it in driverIds } &&
-                    actualDrivers.any { it in driverIds }
+                        actualDrivers.any { it in driverIds }
                 }
             }
 
@@ -264,9 +349,7 @@ class StatsService(
                 }
             }
 
-            val successRate = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val successRate = percentage(correctPredictions, totalPredictions)
 
             mapOf(
                 "constructorId" to constructor.id,
@@ -278,14 +361,18 @@ class StatsService(
             )
         }.sortedByDescending { it["successRate"] as Double }
 
-        return mapOf(
+        val result = mapOf(
             "constructorStats" to constructorStats,
             "totalConstructors" to constructors.size
         )
+        storeInDbCache("constructorPerformance", result)
+        return result
     }
 
     @Cacheable("stats", key = "'overview'")
     fun getStatsOverview(): Map<String, Any?> {
+        getFromDbCache("overview")?.let { return it }
+
         val totalUsers = userRepository.count()
         val totalRaces = raceRepository.count()
         val completedRaces = raceRepository.findByRaceCompletedTrue().size
@@ -294,7 +381,9 @@ class StatsService(
 
         val averageScore = if (totalPredictions > 0) {
             predictionRepository.getAverageScore() ?: 0.0
-        } else 0.0
+        } else {
+            0.0
+        }
 
         // Load all predictions once and all drivers once for most-predicted calculation
         val allPredictions = predictionRepository.findAll()
@@ -321,7 +410,7 @@ class StatsService(
             )
         }
 
-        return mapOf(
+        val result = mapOf(
             "totalUsers" to totalUsers,
             "totalRaces" to totalRaces,
             "completedRaces" to completedRaces,
@@ -330,5 +419,15 @@ class StatsService(
             "averageScore" to averageScore,
             "mostPredictedDriver" to mostPredictedDriverData
         )
+        storeInDbCache("overview", result)
+        return result
+    }
+
+    /** Share of [part] in [total], as a percentage; 0 when there is nothing to divide by. */
+    private fun percentage(part: Int, total: Int): Double =
+        if (total > 0) (part.toDouble() / total) * PERCENT else 0.0
+
+    private companion object {
+        const val PERCENT = 100
     }
 }

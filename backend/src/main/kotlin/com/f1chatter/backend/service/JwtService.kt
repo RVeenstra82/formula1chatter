@@ -13,17 +13,17 @@ import javax.crypto.SecretKey
 
 @Service
 class JwtService(
-    @Value("\${jwt.secret}")
+    @param:Value("\${jwt.secret}")
     private val secretKey: String,
-    @Value("\${jwt.expiration:86400}") // 24 hours in seconds
+    @param:Value("\${jwt.expiration:86400}") // 24 hours in seconds
     private val expirationSeconds: Long
 ) {
     private val logger = KotlinLogging.logger {}
-    
+
     private val key: SecretKey by lazy {
         Keys.hmacShaKeyFor(secretKey.toByteArray())
     }
-    
+
     /**
      * Generate a JWT token for a user
      */
@@ -40,10 +40,10 @@ class JwtService(
             .signWith(key)
             .compact()
 
-        logger.debug { "Generated JWT token for user $userId (${username})" }
+        logger.debug { "Generated JWT token for user $userId ($username)" }
         return token
     }
-    
+
     /**
      * Extract user ID from JWT token
      */
@@ -56,7 +56,7 @@ class JwtService(
             null
         }
     }
-    
+
     /**
      * Extract username from JWT token
      */
@@ -69,7 +69,7 @@ class JwtService(
             null
         }
     }
-    
+
     /**
      * Extract email from JWT token
      */
@@ -82,7 +82,7 @@ class JwtService(
             null
         }
     }
-    
+
     /**
      * Validate JWT token
      */
@@ -96,7 +96,7 @@ class JwtService(
             false
         }
     }
-    
+
     /**
      * Check if token is expired
      */
@@ -110,7 +110,7 @@ class JwtService(
             true
         }
     }
-    
+
     /**
      * Extract all claims from JWT token
      */
@@ -121,15 +121,14 @@ class JwtService(
             .parseSignedClaims(token)
             .payload
     }
-    
+
     /**
      * Extract token from Authorization header
      */
-    fun extractTokenFromHeader(authHeader: String?): String? {
-        return if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            authHeader.substring(7)
-        } else {
-            null
-        }
+    fun extractTokenFromHeader(authHeader: String?): String? =
+        authHeader?.takeIf { it.startsWith(BEARER_PREFIX) }?.removePrefix(BEARER_PREFIX)
+
+    private companion object {
+        const val BEARER_PREFIX = "Bearer "
     }
 }

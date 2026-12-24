@@ -9,24 +9,14 @@ const DonatePage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4">
       <div className="card p-6 my-8">
-        <h1 className="text-3xl font-bold text-white text-center mb-2">
-          {t('donate.title')}
-        </h1>
-        <p className="text-slate-400 text-center mb-8">
-          {t('donate.subtitle')}
-        </p>
+        <h1 className="text-3xl font-bold text-white text-center mb-2">{t('donate.title')}</h1>
+        <p className="text-slate-400 text-center mb-8">{t('donate.subtitle')}</p>
 
-        <h2 className="text-xl font-bold text-white mb-3">
-          {t('donate.why.title')}
-        </h2>
-        <p className="text-slate-300 mb-6">
-          {t('donate.why.description')}
-        </p>
+        <h2 className="text-xl font-bold text-white mb-3">{t('donate.why.title')}</h2>
+        <p className="text-slate-300 mb-6">{t('donate.why.description')}</p>
 
         <div className="bg-slate-800/50 rounded-lg p-4 mb-8">
-          <h3 className="text-lg font-semibold text-white mb-3">
-            {t('donate.costs.title')}
-          </h3>
+          <h3 className="text-lg font-semibold text-white mb-3">{t('donate.costs.title')}</h3>
           <ul className="space-y-2 text-slate-300">
             <li className="flex items-center gap-2">
               <span className="text-f1-red">&#9679;</span>
@@ -65,9 +55,7 @@ const DonatePage: React.FC = () => {
           </a>
         </div>
 
-        <p className="text-slate-500 text-sm text-center">
-          {t('donate.note')}
-        </p>
+        <p className="text-slate-500 text-sm text-center">{t('donate.note')}</p>
       </div>
     </div>
   );

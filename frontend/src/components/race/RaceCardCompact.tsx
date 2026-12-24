@@ -23,9 +23,7 @@ const RaceCardCompact: React.FC<RaceCardCompactProps> = ({ race }) => {
     <div className="card flex flex-col h-full transition-all duration-300 hover:border-slate-500">
       {/* Header row: name + round badge */}
       <div className="flex items-start justify-between gap-2 mb-2">
-        <h3 className="text-base font-bold text-white leading-tight truncate">
-          {race.raceName}
-        </h3>
+        <h3 className="text-base font-bold text-white leading-tight truncate">{race.raceName}</h3>
         <span className="shrink-0 text-xs font-semibold text-slate-400 uppercase tracking-f1 bg-f1-surface-elevated px-2 py-0.5 rounded">
           R{race.round}
         </span>
@@ -33,7 +31,9 @@ const RaceCardCompact: React.FC<RaceCardCompactProps> = ({ race }) => {
 
       {/* Circuit + location */}
       <p className="text-slate-400 text-sm truncate">{race.circuitName}</p>
-      <p className="text-slate-500 text-xs truncate mb-3">{race.locality}, {race.country}</p>
+      <p className="text-slate-500 text-xs truncate mb-3">
+        {race.locality}, {race.country}
+      </p>
 
       {/* Date & time */}
       <div className="text-sm text-slate-300 mb-3">
@@ -61,11 +61,17 @@ const RaceCardCompact: React.FC<RaceCardCompactProps> = ({ race }) => {
       {/* Spacer to push CTA to bottom */}
       <div className="mt-auto">
         {race.completed ? (
-          <Link to={`/races/${race.id}/results`} className="btn btn-secondary w-full text-center text-sm">
+          <Link
+            to={`/races/${race.id}/results`}
+            className="btn btn-secondary w-full text-center text-sm"
+          >
             {t('races.viewResults')}
           </Link>
         ) : canPredict ? (
-          <Link to={`/races/${race.id}/predict`} className="btn btn-outline w-full text-center text-sm">
+          <Link
+            to={`/races/${race.id}/predict`}
+            className="btn btn-outline w-full text-center text-sm"
+          >
             {t('races.makePredict')}
           </Link>
         ) : (

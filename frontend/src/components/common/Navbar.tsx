@@ -10,7 +10,8 @@ const Navbar: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
 
-  const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/');
+  const isActive = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(path + '/');
 
   const navLinkClass = (path: string) =>
     `px-4 py-2 rounded-md border transition-all font-medium uppercase tracking-f1 text-sm ${
@@ -26,7 +27,7 @@ const Navbar: React.FC = () => {
         : 'hover:bg-f1-red/10 hover:border-l-2 hover:border-l-f1-red text-white'
     }`;
 
-  const ariaCurrent = (path: string) => isActive(path) ? 'page' as const : undefined;
+  const ariaCurrent = (path: string) => (isActive(path) ? ('page' as const) : undefined);
 
   return (
     <nav className="carbon-bg text-white border-b border-f1-border speed-line">
@@ -35,17 +36,29 @@ const Navbar: React.FC = () => {
         <div className="hidden md:flex items-center">
           <Link to="/" className="text-xl font-bold flex items-center">
             <span className="text-f1-red mr-2 drop-shadow-[0_0_8px_var(--f1-red-glow)]">F1</span>
-            <span>Chatter Championship</span>
+            <span>{t('nav.brand')}</span>
           </Link>
 
           <div className="border-l border-f1-border pl-6 ml-6 flex space-x-2">
-            <Link to="/races" className={navLinkClass('/races')} aria-current={ariaCurrent('/races')}>
+            <Link
+              to="/races"
+              className={navLinkClass('/races')}
+              aria-current={ariaCurrent('/races')}
+            >
               {t('nav.races')}
             </Link>
-            <Link to="/leaderboard" className={navLinkClass('/leaderboard')} aria-current={ariaCurrent('/leaderboard')}>
+            <Link
+              to="/leaderboard"
+              className={navLinkClass('/leaderboard')}
+              aria-current={ariaCurrent('/leaderboard')}
+            >
               {t('nav.leaderboard')}
             </Link>
-            <Link to="/stats" className={navLinkClass('/stats')} aria-current={ariaCurrent('/stats')}>
+            <Link
+              to="/stats"
+              className={navLinkClass('/stats')}
+              aria-current={ariaCurrent('/stats')}
+            >
               {t('nav.stats')}
             </Link>
           </div>
@@ -80,7 +93,10 @@ const Navbar: React.FC = () => {
               <div className="w-8 h-8 rounded-full bg-f1-surface-elevated animate-pulse"></div>
             ) : user ? (
               <div className="flex items-center">
-                <Link to="/profile" className="flex items-center hover:text-f1-red transition-colors">
+                <Link
+                  to="/profile"
+                  className="flex items-center hover:text-f1-red transition-colors"
+                >
                   {user.profilePictureUrl && (
                     <img
                       src={user.profilePictureUrl}
@@ -90,18 +106,12 @@ const Navbar: React.FC = () => {
                   )}
                   <span className="font-body">{user.name}</span>
                 </Link>
-                <button
-                  onClick={() => logout()}
-                  className="ml-4 text-sm btn btn-primary"
-                >
+                <button onClick={() => logout()} className="ml-4 text-sm btn btn-primary">
                   {t('nav.logout')}
                 </button>
               </div>
             ) : (
-              <button
-                onClick={login}
-                className="btn btn-primary flex items-center"
-              >
+              <button onClick={login} className="btn btn-primary flex items-center">
                 <FacebookIcon className="w-4 h-4 mr-2" />
                 {t('nav.loginWithFacebook')}
               </button>
@@ -109,12 +119,12 @@ const Navbar: React.FC = () => {
           </div>
         </div>
 
-              {/* Mobile Navigation */}
+        {/* Mobile Navigation */}
         <div className="md:hidden">
           <div className="flex justify-between items-center">
             <Link to="/" className="text-lg font-bold flex items-center">
               <span className="text-f1-red mr-2 drop-shadow-[0_0_8px_var(--f1-red-glow)]">F1</span>
-              <span>Chatter</span>
+              <span>{t('nav.brandShort')}</span>
             </Link>
 
             <div className="flex items-center space-x-3">
@@ -148,9 +158,19 @@ const Navbar: React.FC = () => {
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   {isMenuOpen ? (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
                   ) : (
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M4 6h16M4 12h16M4 18h16"
+                    />
                   )}
                 </svg>
               </button>

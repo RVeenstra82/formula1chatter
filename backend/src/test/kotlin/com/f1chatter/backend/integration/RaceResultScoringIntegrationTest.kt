@@ -1,7 +1,15 @@
 package com.f1chatter.backend.integration
 
-import com.f1chatter.backend.model.*
-import com.f1chatter.backend.repository.*
+import com.f1chatter.backend.model.Prediction
+import com.f1chatter.backend.model.Race
+import com.f1chatter.backend.model.SprintPrediction
+import com.f1chatter.backend.model.SprintRace
+import com.f1chatter.backend.model.User
+import com.f1chatter.backend.repository.PredictionRepository
+import com.f1chatter.backend.repository.RaceRepository
+import com.f1chatter.backend.repository.SprintPredictionRepository
+import com.f1chatter.backend.repository.SprintRaceRepository
+import com.f1chatter.backend.repository.UserRepository
 import com.f1chatter.backend.service.PredictionService
 import com.f1chatter.backend.service.SprintPredictionService
 import org.assertj.core.api.Assertions.assertThat
@@ -27,11 +35,17 @@ import java.time.LocalTime
 class RaceResultScoringIntegrationTest {
 
     @Autowired private lateinit var userRepository: UserRepository
+
     @Autowired private lateinit var raceRepository: RaceRepository
+
     @Autowired private lateinit var predictionRepository: PredictionRepository
+
     @Autowired private lateinit var predictionService: PredictionService
+
     @Autowired private lateinit var sprintRaceRepository: SprintRaceRepository
+
     @Autowired private lateinit var sprintPredictionRepository: SprintPredictionRepository
+
     @Autowired private lateinit var sprintPredictionService: SprintPredictionService
 
     private lateinit var alice: User
@@ -40,15 +54,24 @@ class RaceResultScoringIntegrationTest {
 
     @BeforeEach
     fun setup() {
-        alice = userRepository.save(User(facebookId = "fb-alice", name = "Alice", email = "alice@test.com", profilePictureUrl = null))
-        bob = userRepository.save(User(facebookId = "fb-bob", name = "Bob", email = "bob@test.com", profilePictureUrl = null))
-        charlie = userRepository.save(User(facebookId = "fb-charlie", name = "Charlie", email = "charlie@test.com", profilePictureUrl = null))
+        alice = createUser("alice", "Alice")
+        bob = createUser("bob", "Bob")
+        charlie = createUser("charlie", "Charlie")
     }
 
+    private fun createUser(slug: String, name: String): User = userRepository.save(
+        User(facebookId = "fb-$slug", name = name, email = "$slug@test.com", profilePictureUrl = null)
+    )
+
     private fun createRace(
-        id: String, round: Int, completed: Boolean = false,
-        first: String? = null, second: String? = null, third: String? = null,
-        fastestLap: String? = null, dotd: String? = null
+        id: String,
+        round: Int,
+        completed: Boolean = false,
+        first: String? = null,
+        second: String? = null,
+        third: String? = null,
+        fastestLap: String? = null,
+        dotd: String? = null
     ): Race {
         return raceRepository.save(
             Race(
@@ -63,9 +86,26 @@ class RaceResultScoringIntegrationTest {
         )
     }
 
-    private fun createPrediction(user: User, race: Race, first: String, second: String, third: String, fl: String = "", dotd: String = ""): Prediction {
+    @Suppress("LongParameterList") // one argument per predicted position
+    private fun createPrediction(
+        user: User,
+        race: Race,
+        first: String,
+        second: String,
+        third: String,
+        fl: String = "",
+        dotd: String = ""
+    ): Prediction {
         return predictionRepository.save(
-            Prediction(user = user, race = race, firstPlaceDriverId = first, secondPlaceDriverId = second, thirdPlaceDriverId = third, fastestLapDriverId = fl, driverOfTheDayId = dotd)
+            Prediction(
+                user = user,
+                race = race,
+                firstPlaceDriverId = first,
+                secondPlaceDriverId = second,
+                thirdPlaceDriverId = third,
+                fastestLapDriverId = fl,
+                driverOfTheDayId = dotd
+            )
         )
     }
 
@@ -74,7 +114,16 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `full flow - race completion triggers correct score calculation and persistence`() {
-            val race = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc", fastestLap = "verstappen", dotd = "norris")
+            val race = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc",
+                fastestLap = "verstappen",
+                dotd = "norris"
+            )
 
             // Alice: perfect prediction
             createPrediction(alice, race, "verstappen", "norris", "leclerc", "verstappen", "norris")
@@ -95,8 +144,24 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `scores persist correctly and leaderboard query returns ranked data`() {
-            val race1 = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc", fastestLap = "verstappen")
-            val race2 = createRace("2026-2", 2, completed = true, first = "norris", second = "leclerc", third = "hamilton", fastestLap = "norris")
+            val race1 = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc",
+                fastestLap = "verstappen"
+            )
+            val race2 = createRace(
+                "2026-2",
+                2,
+                completed = true,
+                first = "norris",
+                second = "leclerc",
+                third = "hamilton",
+                fastestLap = "norris"
+            )
 
             // Race 1: Alice 5pts, Bob 0pts
             createPrediction(alice, race1, "verstappen", "wrong", "wrong", "wrong", "")
@@ -118,8 +183,22 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `leaderboard reflects cumulative scoring across multiple races`() {
-            val race1 = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
-            val race2 = createRace("2026-2", 2, completed = true, first = "verstappen", second = "hamilton", third = "sainz")
+            val race1 = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val race2 = createRace(
+                "2026-2",
+                2,
+                completed = true,
+                first = "verstappen",
+                second = "hamilton",
+                third = "sainz"
+            )
 
             // Alice: always predicts VER, gets 5pts per race = 10 total
             createPrediction(alice, race1, "verstappen", "wrong", "wrong")
@@ -161,7 +240,14 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `user with no predictions is not on leaderboard`() {
-            val race = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
+            val race = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
 
             // Only Alice predicts
             createPrediction(alice, race, "verstappen", "norris", "leclerc")
@@ -175,7 +261,14 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `recalculating scores overwrites previous values`() {
-            val race = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
+            val race = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
             createPrediction(alice, race, "verstappen", "norris", "leclerc")
 
             predictionService.calculateScores("2026-1")
@@ -190,7 +283,14 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `empty string driver ID does not match race result`() {
-            val race = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
+            val race = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
             createPrediction(alice, race, "", "", "", "", "")
 
             predictionService.calculateScores("2026-1")
@@ -201,9 +301,15 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `partial correct predictions are scored correctly`() {
-            val race = createRace("2026-1", 1, completed = true,
-                first = "verstappen", second = "norris", third = "leclerc",
-                fastestLap = "hamilton", dotd = "norris"
+            val race = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc",
+                fastestLap = "hamilton",
+                dotd = "norris"
             )
             // Alice: 2nd, FL, DOTD correct = 3 + 1 + 1 = 5
             createPrediction(alice, race, "wrong", "norris", "wrong", "hamilton", "norris")
@@ -219,8 +325,12 @@ class RaceResultScoringIntegrationTest {
     inner class SprintRaceScoring {
 
         private fun createSprint(
-            id: String, round: Int, completed: Boolean = false,
-            first: String? = null, second: String? = null, third: String? = null
+            id: String,
+            round: Int,
+            completed: Boolean = false,
+            first: String? = null,
+            second: String? = null,
+            third: String? = null
         ): SprintRace {
             return sprintRaceRepository.save(
                 SprintRace(
@@ -234,15 +344,34 @@ class RaceResultScoringIntegrationTest {
             )
         }
 
-        private fun createSprintPrediction(user: User, sprint: SprintRace, first: String, second: String, third: String): SprintPrediction {
+        private fun createSprintPrediction(
+            user: User,
+            sprint: SprintRace,
+            first: String,
+            second: String,
+            third: String
+        ): SprintPrediction {
             return sprintPredictionRepository.save(
-                SprintPrediction(user = user, sprintRace = sprint, firstPlaceDriverId = first, secondPlaceDriverId = second, thirdPlaceDriverId = third)
+                SprintPrediction(
+                    user = user,
+                    sprintRace = sprint,
+                    firstPlaceDriverId = first,
+                    secondPlaceDriverId = second,
+                    thirdPlaceDriverId = third
+                )
             )
         }
 
         @Test
         fun `sprint scoring - perfect prediction scores 9 points`() {
-            val sprint = createSprint("2026-1-sprint", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
+            val sprint = createSprint(
+                "2026-1-sprint",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
             createSprintPrediction(alice, sprint, "verstappen", "norris", "leclerc")
 
             sprintPredictionService.calculateSprintScores("2026-1-sprint")
@@ -253,7 +382,14 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `sprint scoring - all wrong scores 0`() {
-            val sprint = createSprint("2026-1-sprint", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
+            val sprint = createSprint(
+                "2026-1-sprint",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
             createSprintPrediction(alice, sprint, "x", "y", "z")
 
             sprintPredictionService.calculateSprintScores("2026-1-sprint")
@@ -273,10 +409,17 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `sprint scoring - multiple users scored correctly`() {
-            val sprint = createSprint("2026-1-sprint", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
-            createSprintPrediction(alice, sprint, "verstappen", "norris", "leclerc")  // 9
-            createSprintPrediction(bob, sprint, "verstappen", "wrong", "wrong")       // 5
-            createSprintPrediction(charlie, sprint, "wrong", "wrong", "leclerc")      // 1
+            val sprint = createSprint(
+                "2026-1-sprint",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            createSprintPrediction(alice, sprint, "verstappen", "norris", "leclerc") // 9
+            createSprintPrediction(bob, sprint, "verstappen", "wrong", "wrong") // 5
+            createSprintPrediction(charlie, sprint, "wrong", "wrong", "leclerc") // 1
 
             sprintPredictionService.calculateSprintScores("2026-1-sprint")
 
@@ -320,7 +463,7 @@ class RaceResultScoringIntegrationTest {
             val bobResult = results.find { it.user.name == "Bob" }
 
             assertThat(aliceResult?.score).isEqualTo(11) // Perfect
-            assertThat(bobResult?.score).isEqualTo(0)    // All wrong
+            assertThat(bobResult?.score).isEqualTo(0) // All wrong
 
             // 6. Verify leaderboard
             val leaderboard = predictionService.getSeasonLeaderboard(2026)
@@ -332,14 +475,30 @@ class RaceResultScoringIntegrationTest {
         @Test
         fun `multi-race season leaderboard accumulates scores correctly`() {
             // Race 1
-            val race1 = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc", fastestLap = "verstappen")
-            createPrediction(alice, race1, "verstappen", "norris", "leclerc", "verstappen", "")  // 5+3+1+1 = 10
-            createPrediction(bob, race1, "norris", "verstappen", "leclerc", "", "")               // 0+0+1 = 1
+            val race1 = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc",
+                fastestLap = "verstappen"
+            )
+            createPrediction(alice, race1, "verstappen", "norris", "leclerc", "verstappen", "") // 5+3+1+1 = 10
+            createPrediction(bob, race1, "norris", "verstappen", "leclerc", "", "") // 0+0+1 = 1
 
             // Race 2
-            val race2 = createRace("2026-2", 2, completed = true, first = "norris", second = "verstappen", third = "hamilton", fastestLap = "norris")
-            createPrediction(alice, race2, "norris", "wrong", "wrong", "", "")                    // 5
-            createPrediction(bob, race2, "norris", "verstappen", "hamilton", "norris", "")        // 5+3+1+1 = 10
+            val race2 = createRace(
+                "2026-2",
+                2,
+                completed = true,
+                first = "norris",
+                second = "verstappen",
+                third = "hamilton",
+                fastestLap = "norris"
+            )
+            createPrediction(alice, race2, "norris", "wrong", "wrong", "", "") // 5
+            createPrediction(bob, race2, "norris", "verstappen", "hamilton", "norris", "") // 5+3+1+1 = 10
 
             predictionService.calculateScores("2026-1")
             predictionService.calculateScores("2026-2")
@@ -359,19 +518,40 @@ class RaceResultScoringIntegrationTest {
         @Test
         fun `leaderboard updates after each race - rankings can change between races`() {
             // Setup: 3 races, all predictions made upfront
-            val race1 = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
-            val race2 = createRace("2026-2", 2, completed = true, first = "norris", second = "verstappen", third = "hamilton")
-            val race3 = createRace("2026-3", 3, completed = true, first = "hamilton", second = "leclerc", third = "norris")
+            val race1 = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val race2 = createRace(
+                "2026-2",
+                2,
+                completed = true,
+                first = "norris",
+                second = "verstappen",
+                third = "hamilton"
+            )
+            val race3 = createRace(
+                "2026-3",
+                3,
+                completed = true,
+                first = "hamilton",
+                second = "leclerc",
+                third = "norris"
+            )
 
             // Alice: strong start, weak finish
-            createPrediction(alice, race1, "verstappen", "norris", "leclerc")  // 5+3+1 = 9
-            createPrediction(alice, race2, "wrong", "wrong", "wrong")           // 0
-            createPrediction(alice, race3, "wrong", "wrong", "wrong")           // 0
+            createPrediction(alice, race1, "verstappen", "norris", "leclerc") // 5+3+1 = 9
+            createPrediction(alice, race2, "wrong", "wrong", "wrong") // 0
+            createPrediction(alice, race3, "wrong", "wrong", "wrong") // 0
 
             // Bob: weak start, strong middle and finish
-            createPrediction(bob, race1, "wrong", "wrong", "wrong")            // 0
-            createPrediction(bob, race2, "norris", "verstappen", "hamilton")    // 5+3+1 = 9
-            createPrediction(bob, race3, "hamilton", "leclerc", "norris")       // 5+3+1 = 9
+            createPrediction(bob, race1, "wrong", "wrong", "wrong") // 0
+            createPrediction(bob, race2, "norris", "verstappen", "hamilton") // 5+3+1 = 9
+            createPrediction(bob, race3, "hamilton", "leclerc", "norris") // 5+3+1 = 9
 
             // --- After Race 1: Alice leads ---
             predictionService.calculateScores("2026-1")
@@ -406,14 +586,28 @@ class RaceResultScoringIntegrationTest {
 
         @Test
         fun `leaderboard before race shows rankings excluding current race`() {
-            val race1 = createRace("2026-1", 1, completed = true, first = "verstappen", second = "norris", third = "leclerc")
-            val race2 = createRace("2026-2", 2, completed = true, first = "norris", second = "verstappen", third = "hamilton")
+            val race1 = createRace(
+                "2026-1",
+                1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val race2 = createRace(
+                "2026-2",
+                2,
+                completed = true,
+                first = "norris",
+                second = "verstappen",
+                third = "hamilton"
+            )
 
-            createPrediction(alice, race1, "verstappen", "norris", "leclerc")  // 9
-            createPrediction(bob, race1, "wrong", "wrong", "wrong")            // 0
+            createPrediction(alice, race1, "verstappen", "norris", "leclerc") // 9
+            createPrediction(bob, race1, "wrong", "wrong", "wrong") // 0
 
-            createPrediction(alice, race2, "wrong", "wrong", "wrong")          // 0
-            createPrediction(bob, race2, "norris", "verstappen", "hamilton")    // 9
+            createPrediction(alice, race2, "wrong", "wrong", "wrong") // 0
+            createPrediction(bob, race2, "norris", "verstappen", "hamilton") // 9
 
             predictionService.calculateScores("2026-1")
             predictionService.calculateScores("2026-2")

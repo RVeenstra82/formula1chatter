@@ -1,9 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       fontFamily: {
@@ -11,7 +8,7 @@ export default {
         body: ["'Barlow'", 'Inter', 'system-ui', 'sans-serif'],
       },
       letterSpacing: {
-        'f1': '0.05em',
+        f1: '0.05em',
       },
       colors: {
         'f1-red': '#e10600',
@@ -28,4 +25,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

@@ -1,21 +1,20 @@
 package com.f1chatter.backend.controller
 
-import com.f1chatter.backend.dto.UserDto
-import com.f1chatter.backend.service.UserService
 import com.f1chatter.backend.service.JwtService
+import com.f1chatter.backend.service.UserService
 import com.fasterxml.jackson.databind.ObjectMapper
+import mu.KotlinLogging
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.env.Environment
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.security.oauth2.core.user.OAuth2User
-import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.bind.annotation.RequestHeader
-import mu.KotlinLogging
-import org.springframework.beans.factory.annotation.Value
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -26,7 +25,7 @@ class AuthController(
     private val jwtService: JwtService,
     private val environment: Environment,
     private val objectMapper: ObjectMapper,
-    @Value("\${app.frontend-url}") private val frontendUrl: String
+    @param:Value("\${app.frontend-url}") private val frontendUrl: String
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -37,41 +36,16 @@ class AuthController(
     @GetMapping("/user")
     fun getUser(
         @AuthenticationPrincipal principal: OAuth2User?,
-        @AuthenticationPrincipal userDetails: UserDetails?,
         @RequestHeader("Authorization", required = false) authHeader: String?
     ): ResponseEntity<Any> {
         logger.info { "AuthController.getUser called" }
 
         // Try JWT authentication first
-        val token = jwtService.extractTokenFromHeader(authHeader)
-        if (token != null) {
-            // Handle TestUser authentication — dev profile only
-            if (token == "test-token" && isDevProfile) {
-                logger.info { "TestUser authentication successful (dev profile)" }
-                val testUser = mapOf(
-                    "id" to 0L,
-                    "name" to "Test User",
-                    "email" to "testuser@f1chatter.com",
-                    "profilePictureUrl" to null
-                )
-                return ResponseEntity.ok(testUser)
-            } else if (token != "test-token" && jwtService.isTokenValid(token)) {
-                val userId = jwtService.extractUserId(token)
-                if (userId != null) {
-                    try {
-                        val user = userService.getUserById(userId)
-                        logger.info { "JWT authentication successful for user: ${user.name}" }
-                        return ResponseEntity.ok(user)
-                    } catch (e: Exception) {
-                        logger.warn { "JWT authentication failed: ${e.message}" }
-                    }
-                }
-            }
-        }
+        resolveJwtUser(jwtService.extractTokenFromHeader(authHeader))?.let { return ResponseEntity.ok(it) }
 
         // Fallback to OAuth2 authentication (for the OAuth2 callback)
         if (principal != null) {
-            logger.info { "OAuth2 principal found: ${principal.name}" }
+            logger.debug { "OAuth2 principal resolved" }
 
             val auth = OAuth2AuthenticationToken(principal, emptyList(), "facebook")
             val user = userService.processOAuthPostLogin(auth)
@@ -79,23 +53,61 @@ class AuthController(
             // Generate JWT token for the user
             val jwtToken = jwtService.generateToken(user.id, user.name, user.email)
 
-            logger.info { "OAuth2 authentication successful, generated JWT for user: ${user.name}" }
+            logger.info { "OAuth2 authentication successful for user ${user.id}" }
 
             // Return both user data and JWT token
-            return ResponseEntity.ok(mapOf(
-                "user" to user,
-                "token" to jwtToken
-            ))
+            return ResponseEntity.ok(
+                mapOf(
+                    "user" to user,
+                    "token" to jwtToken
+                )
+            )
         }
 
         logger.warn { "No valid authentication found, returning 401" }
-        return ResponseEntity.status(401).build()
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
+    }
+
+    /**
+     * Resolves the caller from a bearer token, or null when the token is
+     * missing, invalid, or points at a user that no longer exists.
+     */
+    private fun resolveJwtUser(token: String?): Any? {
+        if (token == null) return null
+
+        // Handle TestUser authentication — dev profile only
+        if (token == TEST_TOKEN) return testUserOrNull()
+
+        if (!jwtService.isTokenValid(token)) return null
+        val userId = jwtService.extractUserId(token) ?: return null
+
+        return try {
+            userService.getUserById(userId).also {
+                logger.debug { "JWT authentication successful for user ${it.id}" }
+            }
+        } catch (e: Exception) {
+            logger.warn { "JWT authentication failed: ${e.message}" }
+            null
+        }
+    }
+
+    /** The fixed test identity, available on the dev profile only. */
+    private fun testUserOrNull(): Map<String, Any?>? {
+        if (!isDevProfile) return null
+
+        logger.info { "TestUser authentication successful (dev profile)" }
+        return mapOf(
+            "id" to 0L,
+            "name" to "Test User",
+            "email" to "testuser@f1chatter.com",
+            "profilePictureUrl" to null
+        )
     }
 
     @GetMapping("/login-failed")
     fun loginFailed(): ResponseEntity<Map<String, String>> {
         logger.warn { "Login failed endpoint called" }
-        return ResponseEntity.status(401).body(mapOf("error" to "Login failed"))
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(mapOf("error" to "Login failed"))
     }
 
     @GetMapping("/status")
@@ -113,7 +125,7 @@ class AuthController(
         logger.info { "OAuth2 callback endpoint called with principal: ${principal != null}" }
 
         if (principal != null) {
-            logger.info { "OAuth2 callback - principal found: ${principal.name}" }
+            logger.debug { "OAuth2 callback - principal resolved" }
 
             val auth = OAuth2AuthenticationToken(principal, emptyList(), "facebook")
             val user = userService.processOAuthPostLogin(auth)
@@ -121,26 +133,31 @@ class AuthController(
             // Generate JWT token for the user
             val jwtToken = jwtService.generateToken(user.id, user.name, user.email)
 
-            logger.info { "OAuth2 callback successful, generated JWT for user: ${user.name}" }
+            logger.info { "OAuth2 callback successful for user ${user.id}" }
 
             // Redirect to frontend with token and safely-serialized user JSON
             val userMap = mapOf(
                 "id" to user.id,
                 "name" to user.name,
                 "email" to user.email,
-                "profilePictureUrl" to (user.profilePictureUrl ?: "")
+                "profilePictureUrl" to user.profilePictureUrl.orEmpty()
             )
             val userJson = objectMapper.writeValueAsString(userMap)
             val encodedUserJson = URLEncoder.encode(userJson, StandardCharsets.UTF_8.toString())
-            val redirectUrl = "${frontendUrl}/?token=${jwtToken}&user=${encodedUserJson}"
 
-            return ResponseEntity.status(302)
+            // The token goes in the URL fragment, not the query string. A query
+            // string reaches browser history, server and CDN access logs, and
+            // the Referer header of every external request the landing page
+            // makes. Fragments are never sent to any server.
+            val redirectUrl = "$frontendUrl/#token=$jwtToken&user=$encodedUserJson"
+
+            return ResponseEntity.status(HttpStatus.FOUND)
                 .header("Location", redirectUrl)
                 .build()
         }
 
         logger.warn { "OAuth2 callback failed - no principal" }
-        return ResponseEntity.status(401)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .header("Content-Type", "text/html")
             .body("<html><body><h1>Login failed</h1></body></html>")
     }
@@ -148,13 +165,15 @@ class AuthController(
     @GetMapping("/test-oauth")
     fun testOAuth(): ResponseEntity<Any> {
         if (!isDevProfile) {
-            return ResponseEntity.status(404).build()
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
         }
         logger.info { "OAuth2 test endpoint called" }
-        return ResponseEntity.ok(mapOf(
-            "message" to "OAuth2 endpoint accessible",
-            "timestamp" to System.currentTimeMillis()
-        ))
+        return ResponseEntity.ok(
+            mapOf(
+                "message" to "OAuth2 endpoint accessible",
+                "timestamp" to System.currentTimeMillis()
+            )
+        )
     }
 
     @GetMapping("/test-facebook-config")
@@ -164,7 +183,7 @@ class AuthController(
         @Value("\${spring.security.oauth2.client.registration.facebook.redirect-uri:}") redirectUri: String
     ): ResponseEntity<Any> {
         if (!isDevProfile) {
-            return ResponseEntity.status(404).build()
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
         }
         logger.info { "Facebook config test endpoint called" }
 
@@ -180,5 +199,9 @@ class AuthController(
         config["oauth2CallbackUrl"] = "https://formula1chatter.onrender.com/api/login/oauth2/code/facebook"
 
         return ResponseEntity.ok(config)
+    }
+
+    private companion object {
+        const val TEST_TOKEN = "test-token"
     }
 }

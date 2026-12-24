@@ -8,14 +8,14 @@ import com.f1chatter.backend.repository.DriverRepository
 import com.f1chatter.backend.repository.RaceRepository
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.data.repository.findByIdOrNull
 import java.time.LocalDate
 import java.time.LocalTime
-import org.springframework.data.repository.findByIdOrNull
-import io.mockk.mockkStatic
 
 class DriverServiceTest {
 
@@ -44,9 +44,9 @@ class DriverServiceTest {
         every { openF1ApiService.fetchActiveDriversForDate(any(), any()) } returns emptyList()
 
         val team = Constructor(id = "rb", name = "Red Bull Racing", nationality = "NL", url = "")
-        val d1 = Driver(id = "mverstappen", code = "VER", permanentNumber = "1", givenName = "Max", familyName = "Verstappen", dateOfBirth = "", nationality = "NL", url = "", constructor = team, profilePictureUrl = null)
-        val d2 = Driver(id = "sperez", code = "PER", permanentNumber = "11", givenName = "Sergio", familyName = "Perez", dateOfBirth = "", nationality = "MX", url = "", constructor = team, profilePictureUrl = null)
-        val d3 = Driver(id = "reserve", code = "RES", permanentNumber = "99", givenName = "Reserve", familyName = "Driver", dateOfBirth = "", nationality = "", url = "", constructor = team, profilePictureUrl = null)
+        val d1 = sampleDriver("mverstappen", "VER", "1", "Max", "Verstappen", "NL", team)
+        val d2 = sampleDriver("sperez", "PER", "11", "Sergio", "Perez", "MX", team)
+        val d3 = sampleDriver("reserve", "RES", "99", "Reserve", "Driver", "", team)
         every { driverRepository.findAll() } returns listOf(d1, d2, d3)
 
         val result = driverService.getActiveDriversForRace(raceId)
@@ -65,9 +65,11 @@ class DriverServiceTest {
         every { raceRepository.findByIdOrNull(raceId) } returns todayRace
 
         val team = Constructor(id = "mer", name = "Mercedes", nationality = "DE", url = "")
-        val d1 = Driver(id = "lhamilton", code = "HAM", permanentNumber = "44", givenName = "Lewis", familyName = "Hamilton", dateOfBirth = "", nationality = "GB", url = "", constructor = team, profilePictureUrl = null)
-        val d2 = Driver(id = "grussell", code = "RUS", permanentNumber = "63", givenName = "George", familyName = "Russell", dateOfBirth = "", nationality = "GB", url = "", constructor = team, profilePictureUrl = null)
-        every { openF1ApiService.fetchActiveDriversForDate(todayRace.date, constructorRepository) } returns listOf(d1, d2)
+        val d1 = sampleDriver("lhamilton", "HAM", "44", "Lewis", "Hamilton", "GB", team)
+        val d2 = sampleDriver("grussell", "RUS", "63", "George", "Russell", "GB", team)
+        every {
+            openF1ApiService.fetchActiveDriversForDate(todayRace.date, constructorRepository)
+        } returns listOf(d1, d2)
 
         val result = driverService.getActiveDriversForRace(raceId)
 
@@ -96,6 +98,26 @@ class DriverServiceTest {
             raceCompleted = false
         )
     }
+
+    @Suppress("LongParameterList") // mirrors the Driver entity's own fields
+    private fun sampleDriver(
+        id: String,
+        code: String,
+        number: String,
+        givenName: String,
+        familyName: String,
+        nationality: String,
+        team: Constructor
+    ) = Driver(
+        id = id,
+        code = code,
+        permanentNumber = number,
+        givenName = givenName,
+        familyName = familyName,
+        dateOfBirth = "",
+        nationality = nationality,
+        url = "",
+        constructor = team,
+        profilePictureUrl = null
+    )
 }
-
-

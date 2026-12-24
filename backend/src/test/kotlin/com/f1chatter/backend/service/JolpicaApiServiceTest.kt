@@ -3,6 +3,7 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.model.Constructor
 import com.f1chatter.backend.model.Driver
 import com.f1chatter.backend.model.Race
+import com.f1chatter.backend.repository.ApiCacheRepository
 import com.f1chatter.backend.repository.ConstructorRepository
 import com.f1chatter.backend.repository.DriverRepository
 import com.f1chatter.backend.repository.RaceRepository
@@ -11,16 +12,16 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.mockk.CapturingSlot
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.web.client.RestTemplate
 import java.time.LocalDate
 import java.time.LocalTime
-import org.springframework.data.repository.findByIdOrNull
-import io.mockk.mockkStatic
 
 class JolpicaApiServiceTest {
 
@@ -30,6 +31,7 @@ class JolpicaApiServiceTest {
     private lateinit var sprintRaceRepository: SprintRaceRepository
     private lateinit var driverRepository: DriverRepository
     private lateinit var constructorRepository: ConstructorRepository
+    private lateinit var apiCacheRepository: ApiCacheRepository
     private lateinit var service: JolpicaApiService
 
     @BeforeEach
@@ -40,6 +42,7 @@ class JolpicaApiServiceTest {
         sprintRaceRepository = mockk(relaxed = true)
         driverRepository = mockk(relaxed = true)
         constructorRepository = mockk(relaxed = true)
+        apiCacheRepository = mockk(relaxed = true)
         service = JolpicaApiService(
             restTemplate,
             objectMapper,
@@ -47,6 +50,7 @@ class JolpicaApiServiceTest {
             sprintRaceRepository,
             driverRepository,
             constructorRepository,
+            apiCacheRepository,
             baseUrl = "https://api.ergast.com/api/f1",
             requestsPerSecond = 1000,
             maxRetries = 0
@@ -121,77 +125,20 @@ class JolpicaApiServiceTest {
         )
         every { constructorRepository.findAll() } returns emptyList()
 
-        val driversResponse = mapOf(
-            "MRData" to mapOf(
-                "DriverTable" to mapOf(
-                    "Drivers" to listOf(
-                        mapOf(
-                            "driverId" to "max",
-                            "code" to "VER",
-                            "permanentNumber" to "1",
-                            "givenName" to "Max",
-                            "familyName" to "Verstappen",
-                            "dateOfBirth" to "1997-09-30",
-                            "nationality" to "Dutch",
-                            "url" to ""
-                        ),
-                        mapOf(
-                            "driverId" to "sergio",
-                            "code" to "PER",
-                            "permanentNumber" to "11",
-                            "givenName" to "Sergio",
-                            "familyName" to "Perez",
-                            "dateOfBirth" to "1990-01-26",
-                            "nationality" to "Mexican",
-                            "url" to ""
-                        )
-                    )
-                )
-            )
-        )
-
-        val constructorsResponse = mapOf(
-            "MRData" to mapOf(
-                "ConstructorTable" to mapOf(
-                    "Constructors" to listOf(
-                        mapOf("constructorId" to "rb", "name" to "Red Bull Racing", "nationality" to "Austrian", "url" to "")
-                    )
-                )
-            )
-        )
-
-        val standingsResponse = mapOf(
-            "MRData" to mapOf(
-                "StandingsTable" to mapOf(
-                    "StandingsLists" to listOf(
-                        mapOf(
-                            "DriverStandings" to listOf(
-                                mapOf(
-                                    "Driver" to mapOf("driverId" to "max"),
-                                    "Constructors" to listOf(mapOf("constructorId" to "rb"))
-                                ),
-                                mapOf(
-                                    "Driver" to mapOf("driverId" to "sergio"),
-                                    "Constructors" to listOf(mapOf("constructorId" to "rb"))
-                                )
-                            )
-                        )
-                    )
-                )
-            )
-        )
-
         every { restTemplate.getForObject(any<String>(), Map::class.java) } returnsMany listOf(
-            driversResponse,
-            constructorsResponse,
-            standingsResponse
+            driversResponse(),
+            constructorsResponse(),
+            standingsResponse()
         )
 
         val savedDrivers = mutableListOf<Driver>()
         every { driverRepository.save(capture(savedDrivers)) } answers { firstArg() }
         every { constructorRepository.save(any<Constructor>()) } answers { firstArg() }
-        every { driverRepository.findByIdOrNull(any()) } answers { savedDrivers.find { it.id == secondArg<String>() } }
-        every { constructorRepository.findByIdOrNull("rb") } returns Constructor("rb", "Red Bull Racing", "Austrian", "")
+        every { driverRepository.findByIdOrNull(any()) } answers {
+            savedDrivers.find { driver -> driver.id == secondArg<String>() }
+        }
+        every { constructorRepository.findByIdOrNull("rb") } returns
+            Constructor("rb", "Red Bull Racing", "Austrian", "")
 
         service.fetchDriversForSeason(2024)
 
@@ -242,6 +189,69 @@ class JolpicaApiServiceTest {
 
         verify { raceRepository.save(any()) }
     }
+
+    private fun driversResponse() = mapOf(
+        "MRData" to mapOf(
+            "DriverTable" to mapOf(
+                "Drivers" to listOf(
+                    mapOf(
+                        "driverId" to "max",
+                        "code" to "VER",
+                        "permanentNumber" to "1",
+                        "givenName" to "Max",
+                        "familyName" to "Verstappen",
+                        "dateOfBirth" to "1997-09-30",
+                        "nationality" to "Dutch",
+                        "url" to ""
+                    ),
+                    mapOf(
+                        "driverId" to "sergio",
+                        "code" to "PER",
+                        "permanentNumber" to "11",
+                        "givenName" to "Sergio",
+                        "familyName" to "Perez",
+                        "dateOfBirth" to "1990-01-26",
+                        "nationality" to "Mexican",
+                        "url" to ""
+                    )
+                )
+            )
+        )
+    )
+
+    private fun constructorsResponse() = mapOf(
+        "MRData" to mapOf(
+            "ConstructorTable" to mapOf(
+                "Constructors" to listOf(
+                    mapOf(
+                        "constructorId" to "rb",
+                        "name" to "Red Bull Racing",
+                        "nationality" to "Austrian",
+                        "url" to ""
+                    )
+                )
+            )
+        )
+    )
+
+    private fun standingsResponse() = mapOf(
+        "MRData" to mapOf(
+            "StandingsTable" to mapOf(
+                "StandingsLists" to listOf(
+                    mapOf(
+                        "DriverStandings" to listOf(
+                            mapOf(
+                                "Driver" to mapOf("driverId" to "max"),
+                                "Constructors" to listOf(mapOf("constructorId" to "rb"))
+                            ),
+                            mapOf(
+                                "Driver" to mapOf("driverId" to "sergio"),
+                                "Constructors" to listOf(mapOf("constructorId" to "rb"))
+                            )
+                        )
+                    )
+                )
+            )
+        )
+    )
 }
-
-

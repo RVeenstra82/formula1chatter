@@ -1,46 +1,70 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
   "timezone": "Europe/Amsterdam",
-  "schedule": ["before 6am on monday"],
-  "labels": ["dependencies"],
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "labels": [
+    "dependencies"
+  ],
   "prConcurrentLimit": 3,
   "prHourlyLimit": 2,
   "packageRules": [
     {
       "description": "Routine noise arrives as one PR, not ten.",
-      "matchUpdateTypes": ["patch", "minor"],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
       "groupName": "patch and minor"
     },
     {
       "description": "Spring Boot drags its whole ecosystem; move it together.",
-      "matchPackageNames": ["/^org\\.springframework/"],
+      "matchPackageNames": [
+        "/^org\\.springframework/"
+      ],
       "groupName": "spring"
     },
     {
       "description": "The Kotlin plugin and stdlib must stay on one version.",
-      "matchPackageNames": ["/^org\\.jetbrains\\.kotlin/"],
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin/"
+      ],
       "groupName": "kotlin"
     },
     {
       "description": "A Playwright bump needs a matching browser download, so keep it on its own.",
-      "matchPackageNames": ["@playwright/test", "playwright"],
+      "matchPackageNames": [
+        "@playwright/test",
+        "playwright"
+      ],
       "groupName": "playwright"
     },
     {
       "description": "Majors wait on the dashboard. Each one lands alone, so a break is attributable.",
-      "matchUpdateTypes": ["major"],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "dependencyDashboardApproval": true
     }
   ],
   "vulnerabilityAlerts": {
-    "description": "Security fixes ignore the schedule and the grouping.",
-    "labels": ["security"],
-    "schedule": ["at any time"],
-    "prPriority": 10
+    "description": "Security fixes ignore the schedule and the grouping, and Renovate already prioritises them.",
+    "labels": [
+      "security"
+    ],
+    "schedule": [
+      "at any time"
+    ]
   },
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 6am on the first day of the month"]
+    "schedule": [
+      "before 6am on the first day of the month"
+    ]
   }
 }

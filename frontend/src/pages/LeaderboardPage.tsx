@@ -203,8 +203,11 @@ const LeaderboardPage: React.FC = () => {
               <tr
                 key={entry.userId}
                 className="standings-row"
-                // Rows arrive one after another, in standings order.
-                style={{ animationDelay: `${0.9 + index * 0.08}s` }}
+                // Rows arrive one after another, in standings order. The stagger
+                // stops after ten: a row waits at opacity 0 for its whole delay,
+                // so without a cap a large league leaves its tail blank for
+                // seconds while someone is already scrolled down to it.
+                style={{ animationDelay: `${0.9 + Math.min(index, 10) * 0.08}s` }}
               >
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className="standings-pos">{index + 4}</span>

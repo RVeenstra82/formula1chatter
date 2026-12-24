@@ -431,8 +431,10 @@ body::-webkit-scrollbar-thumb:hover {
     @apply text-base font-semibold uppercase tracking-f1 opacity-60;
   }
 
+  /* slate-400, not slate-500: at this size slate-500 on the hero panel is
+     ~4.1:1, under the 4.5:1 WCAG AA floor for small text. */
   .champ-sub {
-    @apply text-xs uppercase tracking-f1 text-slate-500 mt-1;
+    @apply text-xs uppercase tracking-f1 text-slate-400 mt-1;
   }
 
   .champ-chips {
@@ -479,8 +481,10 @@ body::-webkit-scrollbar-thumb:hover {
     background: linear-gradient(to bottom, #fed7aa, #c2410c);
   }
 
+  /* slate-400 for the same contrast reason as .champ-sub, and this label is
+     smaller still. */
   .champ-place {
-    @apply font-sans text-[11px] uppercase tracking-f1 text-slate-500;
+    @apply font-sans text-[11px] uppercase tracking-f1 text-slate-400;
   }
 
   .champ-runner-name {

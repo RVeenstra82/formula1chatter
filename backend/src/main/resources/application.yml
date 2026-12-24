@@ -9,6 +9,25 @@ spring:
             client-id: ${FACEBOOK_CLIENT_ID:dummy-client-id}
             client-secret: ${FACEBOOK_CLIENT_SECRET:dummy-client-secret}
             scope: public_profile
+  mail:
+    # spring.mail.host is deliberately NOT given a default here. Spring Boot
+    # creates the JavaMailSender as soon as that property exists — even when it
+    # is empty — and MailService falls back to logging the link only while the
+    # bean is absent. Switch mail on by setting SPRING_MAIL_HOST,
+    # SPRING_MAIL_PORT, SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD in the
+    # environment. The settings below only take effect once that happens.
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          # Without these a hanging SMTP server holds the request thread open
+          # indefinitely, turning a mail outage into an app outage.
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+    default-encoding: UTF-8
 
 server:
   port: 8090
@@ -28,6 +47,10 @@ jolpica:
 
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  mail:
+    # Must be an address on a domain whose SPF/DKIM records point at the SMTP
+    # provider, or the mail lands in spam.
+    from: "${MAIL_FROM:F1 Chatter <no-reply@f1chatter.local>}"
   cors:
     # Single source of truth for CORS; overridable per environment.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:8090}

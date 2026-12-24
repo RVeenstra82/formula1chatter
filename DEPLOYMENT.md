@@ -49,10 +49,37 @@ FACEBOOK_CLIENT_SECRET=your-facebook-app-secret
 DATABASE_URL=your-postgresql-connection-string
 ```
 
-### 2.3 Database Setup
+### 2.3 Email Sign-In (SMTP)
+Registration with an email address needs an SMTP server for the confirmation
+and password-reset mails. Any provider works; a free tier is plenty for this
+app's volume (Brevo allows 300 mails a day).
+
+```
+SPRING_MAIL_HOST=smtp-relay.brevo.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_USERNAME=your-smtp-login
+SPRING_MAIL_PASSWORD=your-smtp-key
+MAIL_FROM=F1 Chatter <no-reply@your-domain>
+```
+
+Notes:
+- `SPRING_MAIL_HOST` is the switch. While it is unset, the app logs each link
+  instead of sending it, which is what local development uses. Setting it to an
+  empty string is **not** the same as leaving it out: Spring Boot then builds a
+  mail sender that cannot connect.
+- `MAIL_FROM` must be on a domain whose SPF and DKIM records point at the SMTP
+  provider, or the mails land in spam.
+
+### 2.4 Database Setup
 1. Create a PostgreSQL database in Render
 2. Copy the connection string to `DATABASE_URL`
 3. The application will automatically create tables on first run
+
+**Before deploying the email sign-in release**, run
+`backend/db/2026-12-24-email-auth.sql` against the existing database. Hibernate
+runs with `ddl-auto=update`, which only adds things — it cannot drop the
+`NOT NULL` on `users.facebook_id`, and adding a `NOT NULL` column to a table
+that already has rows fails. The script is idempotent.
 
 ## Step 3: Vercel Frontend Deployment
 

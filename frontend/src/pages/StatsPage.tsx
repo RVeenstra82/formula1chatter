@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import FacebookIcon from '../components/common/FacebookIcon';
+import LoginButton from '../components/common/LoginButton';
 import { api } from '../api/client';
 import type { Race } from '../api/client';
 import { getSeasonState } from '../utils/timeUtils';
@@ -52,7 +52,7 @@ const StatsPage: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
   const { t } = useLanguage();
-  const { user, login, isLoading: isLoadingAuth } = useAuth();
+  const { user, isLoading: isLoadingAuth } = useAuth();
 
   // URL synchronization
   useEffect(() => {
@@ -664,10 +664,7 @@ const StatsPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <button onClick={login} className="btn btn-primary inline-flex items-center">
-            <FacebookIcon className="w-4 h-4 mr-2" />
-            {t('predict.loginFacebook')}
-          </button>
+          <LoginButton className="btn btn-primary inline-flex items-center" />
         </div>
       </div>
     );

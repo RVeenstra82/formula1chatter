@@ -20,6 +20,11 @@ const DataDeletion = lazy(() => import('./pages/DataDeletion'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const DonatePage = lazy(() => import('./pages/DonatePage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 
 // Create a client
 const queryClient = new QueryClient({
@@ -75,6 +80,11 @@ function App() {
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/stats/:tab" element={<StatsPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/verify-email" element={<VerifyEmailPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                     <Route path="/data-deletion" element={<DataDeletion />} />
                     <Route path="/donate" element={<DonatePage />} />

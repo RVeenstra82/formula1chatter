@@ -82,6 +82,31 @@ Frontend (React SPA) → Axios client with JWT interceptor → Spring Boot REST 
 | `render` | Render PostgreSQL | Production |
 
 ### Auth Flow
+
+Two ways in, one session format. Both end with a JWT in localStorage.
+
+**Email + password** (`EmailAuthController` → `EmailAuthService`)
+
+Two rules govern the whole flow:
+- A chosen password is parked in `User.pendingPasswordHash` and only promoted to
+  `User.passwordHash` when the verification link is followed. Registering with
+  an address that already belongs to a Facebook account therefore *links* the
+  two rather than taking one over.
+- No endpoint reveals whether an address is registered. `/auth/register`,
+  `/auth/forgot-password` and `/auth/resend-verification` all answer with the
+  same message either way; the difference only ever shows inside the mailbox.
+
+One-time links (`AuthToken`) are stored as a SHA-256 hash, expire (24h for
+verification, 1h for reset), work once, and are purged daily. They travel in the
+URL *fragment*, never the query string. `AuthRateLimiter` throttles sign-in
+attempts and outgoing mail per address — never per IP, so no IP addresses are
+collected.
+
+Mail goes out through `MailService`, which falls back to logging the link when
+`spring.mail.host` is unset. That is what local development and CI use; no SMTP
+server needed.
+
+**Facebook OAuth2**
 1. Frontend redirects to `/api/oauth2/authorization/facebook`
 2. Spring OAuth2 handles Facebook handshake
 3. `AuthController.oauthCallback()` creates/updates user, generates JWT
@@ -89,6 +114,13 @@ Frontend (React SPA) → Axios client with JWT interceptor → Spring Boot REST 
 5. `AuthContext` stores token in localStorage, cleans URL
 6. Axios interceptor attaches `Authorization: Bearer {token}` to all requests
 7. `JwtAuthenticationFilter` validates JWT on each backend request
+
+### Schema changes
+Hibernate runs with `ddl-auto=update` on every profile, which only ever *adds*.
+It cannot relax a `NOT NULL`, and adding a `NOT NULL` column to a table that
+already holds rows fails outright. A change of that kind needs a hand-run script
+in `backend/db/`, applied to the production database before the deploy — see
+`backend/db/2026-12-24-email-auth.sql` for the shape to follow.
 
 ### Prediction Privacy
 Predictions are private until nobody can still submit or change one. `PredictionService.arePredictionsRevealed()` is the single rule: a race is revealed once it is completed or its prediction window has closed (5 minutes before the start). Endpoints returning the whole field throw `PredictionsNotRevealedException` → 403 before that point, and `/predictions/user/{id}/...` returns 403 unless the id is the caller's own.

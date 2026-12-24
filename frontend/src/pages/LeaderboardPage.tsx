@@ -6,6 +6,8 @@ import type { LeaderboardEntry, Race, PredictionResult, SeasonInfo } from '../ap
 import { api } from '../api/client';
 import FacebookIcon from '../components/common/FacebookIcon';
 import PositionChangeIndicator from '../components/prediction/PositionChangeIndicator';
+import ChampionHero from '../components/leaderboard/ChampionHero';
+import type { ChampionEntry } from '../components/leaderboard/ChampionHero';
 import { getSeasonState } from '../utils/timeUtils';
 
 type ViewMode = 'season' | 'race';
@@ -130,81 +132,28 @@ const LeaderboardPage: React.FC = () => {
     );
   };
 
-  const renderPodium = (data: (LeaderboardEntry | PredictionResult)[]) => {
-    const podium = data.slice(0, 3);
+  /** Both view modes carry the same people; only the score field differs. */
+  const toChampionEntries = (data: (LeaderboardEntry | PredictionResult)[]): ChampionEntry[] =>
+    data.slice(0, 3).map((entry) => ({
+      userId: entry.userId,
+      userName: entry.userName,
+      profilePictureUrl: entry.profilePictureUrl,
+      score:
+        viewMode === 'season'
+          ? (entry as LeaderboardEntry).totalScore
+          : (entry as PredictionResult).score,
+      seasonPosition: (entry as PredictionResult).seasonPosition,
+      previousSeasonPosition: (entry as PredictionResult).previousSeasonPosition,
+    }));
 
-    return (
-      <div className="mb-12">
-        <div className="flex justify-center items-end space-x-4 h-64">
-          {/* Second Place */}
-          <div className="flex flex-col items-center w-48">
-            <div className="bg-podium-silver/20 rounded-t-lg p-4 w-full text-center">
-              <div className="text-2xl font-bold text-slate-400">2</div>
-              <div className="font-semibold text-white">{podium[1]?.userName || '-'}</div>
-              <div className="text-slate-400">
-                {viewMode === 'season'
-                  ? `${(podium[1] as LeaderboardEntry)?.totalScore || 0} ${t('common.points')}`
-                  : `${(podium[1] as PredictionResult)?.score || 0} ${t('common.points')}`}
-              </div>
-              {viewMode === 'race' && podium[1] && (
-                <div className="mt-2">
-                  <PositionChangeIndicator
-                    currentPosition={(podium[1] as PredictionResult).seasonPosition}
-                    previousPosition={(podium[1] as PredictionResult).previousSeasonPosition}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="bg-podium-silver/30 h-32 w-full"></div>
-          </div>
-
-          {/* First Place */}
-          <div className="flex flex-col items-center w-48">
-            <div className="bg-podium-gold/20 rounded-t-lg p-4 w-full text-center border-2 border-podium-gold/50">
-              <div className="text-2xl font-bold text-podium-gold">1</div>
-              <div className="font-semibold text-white">{podium[0]?.userName || '-'}</div>
-              <div className="text-podium-gold">
-                {viewMode === 'season'
-                  ? `${(podium[0] as LeaderboardEntry)?.totalScore || 0} ${t('common.points')}`
-                  : `${(podium[0] as PredictionResult)?.score || 0} ${t('common.points')}`}
-              </div>
-              {viewMode === 'race' && podium[0] && (
-                <div className="mt-2">
-                  <PositionChangeIndicator
-                    currentPosition={(podium[0] as PredictionResult).seasonPosition}
-                    previousPosition={(podium[0] as PredictionResult).previousSeasonPosition}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="bg-podium-gold/30 h-40 w-full border-2 border-podium-gold/50 border-t-0"></div>
-          </div>
-
-          {/* Third Place */}
-          <div className="flex flex-col items-center w-48">
-            <div className="bg-podium-bronze/20 rounded-t-lg p-4 w-full text-center border-2 border-podium-bronze/50">
-              <div className="text-2xl font-bold text-podium-bronze">3</div>
-              <div className="font-semibold text-white">{podium[2]?.userName || '-'}</div>
-              <div className="text-podium-bronze">
-                {viewMode === 'season'
-                  ? `${(podium[2] as LeaderboardEntry)?.totalScore || 0} ${t('common.points')}`
-                  : `${(podium[2] as PredictionResult)?.score || 0} ${t('common.points')}`}
-              </div>
-              {viewMode === 'race' && podium[2] && (
-                <div className="mt-2">
-                  <PositionChangeIndicator
-                    currentPosition={(podium[2] as PredictionResult).seasonPosition}
-                    previousPosition={(podium[2] as PredictionResult).previousSeasonPosition}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="bg-podium-bronze/30 h-24 w-full border-2 border-podium-bronze/50 border-t-0"></div>
-          </div>
-        </div>
-      </div>
-    );
-  };
+  const renderPodium = (data: (LeaderboardEntry | PredictionResult)[]) => (
+    <ChampionHero
+      entries={toChampionEntries(data)}
+      mode={viewMode}
+      racesCompleted={completedRaces.length}
+      fieldSize={data.length}
+    />
+  );
 
   const renderLeaderboardTable = (data: (LeaderboardEntry | PredictionResult)[]) => {
     const restOfLeaderboard = data.slice(3);
@@ -254,14 +203,19 @@ const LeaderboardPage: React.FC = () => {
           </thead>
           <tbody className="bg-f1-surface divide-y divide-f1-border">
             {restOfLeaderboard.map((entry, index) => (
-              <tr key={entry.userId}>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">
-                  {index + 4}
+              <tr
+                key={entry.userId}
+                className="standings-row"
+                // Rows arrive one after another, in standings order.
+                style={{ animationDelay: `${0.9 + index * 0.08}s` }}
+              >
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <span className="standings-pos">{index + 4}</span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
+                <td className="px-6 py-4 whitespace-nowrap text-base text-slate-200">
                   {entry.userName}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
+                <td className="px-6 py-4 whitespace-nowrap text-base font-bold text-white tnum">
                   {viewMode === 'season'
                     ? (entry as LeaderboardEntry).totalScore
                     : (entry as PredictionResult).score}
@@ -284,7 +238,10 @@ const LeaderboardPage: React.FC = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-white mb-4">{t('leaderboard.title')}</h1>
+      <h1 className="flex items-center gap-3 text-3xl sm:text-4xl font-bold uppercase tracking-f1 text-white mb-4">
+        <span aria-hidden="true" className="section-mark flex-shrink-0" />
+        {t('leaderboard.title')}
+      </h1>
 
       {/* Say plainly when these standings are a finished season rather than a
           live one, which happens between the last race and the new calendar. */}

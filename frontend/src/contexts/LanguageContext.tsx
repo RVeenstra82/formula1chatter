@@ -197,6 +197,18 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.raceNotCompleted': 'This race has not been completed yet.',
     'leaderboard.loginToView': 'You need to be logged in to view the leaderboard.',
     'leaderboard.change': 'Change',
+    // Champion hero (top three)
+    'leaderboard.championLeader': 'Championship leader',
+    'leaderboard.raceWinner': 'Race winner',
+    'leaderboard.pointsThisSeason': 'points this season',
+    'leaderboard.pointsThisRace': 'points this race',
+    'leaderboard.second': 'Second',
+    'leaderboard.third': 'Third',
+    'leaderboard.aheadOfSecond': '+{points} on P2',
+    'leaderboard.averagePerRace': 'Avg. {points} per race',
+    'leaderboard.racesCounted': '{count} races',
+    'leaderboard.raceCounted': '{count} race',
+    'leaderboard.participants': '{count} players',
     // Leaderboard page
     'leaderboard.subtitle': 'Track your performance against other users',
     'leaderboard.score': 'Score',
@@ -585,6 +597,18 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.offSeason': 'Eindstand seizoen {season}',
     'leaderboard.offSeasonHint': 'De kalender van het nieuwe seizoen is nog niet gepubliceerd.',
     'leaderboard.loginToView': 'Je moet ingelogd zijn om de ranglijst te bekijken.',
+    // Champion hero (top drie)
+    'leaderboard.championLeader': 'Kampioenschapsleider',
+    'leaderboard.raceWinner': 'Racewinnaar',
+    'leaderboard.pointsThisSeason': 'punten dit seizoen',
+    'leaderboard.pointsThisRace': 'punten deze race',
+    'leaderboard.second': 'Tweede',
+    'leaderboard.third': 'Derde',
+    'leaderboard.aheadOfSecond': '+{points} op P2',
+    'leaderboard.averagePerRace': 'Gem. {points} per race',
+    'leaderboard.racesCounted': '{count} races',
+    'leaderboard.raceCounted': '{count} race',
+    'leaderboard.participants': '{count} spelers',
 
     // Leaderboard teaser
     'leaderboard.teaserTitle': 'Doe Mee aan de Competitie',

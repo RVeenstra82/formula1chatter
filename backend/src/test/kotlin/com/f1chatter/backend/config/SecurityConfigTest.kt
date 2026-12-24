@@ -1,5 +1,8 @@
 package com.f1chatter.backend.config
 
+import com.f1chatter.backend.model.Race
+import com.f1chatter.backend.repository.RaceRepository
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
@@ -8,6 +11,9 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Tests that SecurityConfig correctly enforces authentication on protected endpoints.
@@ -18,13 +24,41 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
  *
  * NOTE: All requests must include .contextPath("/api") because the servlet context-path
  * is /api. Spring Security matchers match against servlet-relative paths (without /api).
+ *
+ * NOTE: the public endpoints asserted here must return 200, which means they need data to
+ * return. The H2 test database starts empty, so setup() seeds an upcoming race; without it
+ * GET /races/next correctly 404s and the test would fail for a reason unrelated to security.
+ * The race is dated relative to today so the suite does not expire with a hard-coded season.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class SecurityConfigTest {
 
     @Autowired
     private lateinit var mockMvc: MockMvc
+
+    @Autowired
+    private lateinit var raceRepository: RaceRepository
+
+    @BeforeEach
+    fun setup() {
+        val raceDate = LocalDate.now().plusDays(7)
+        raceRepository.save(
+            Race(
+                id = "${raceDate.year}-99",
+                season = raceDate.year,
+                round = 99,
+                raceName = "Security Test Grand Prix",
+                circuitId = "security-test-circuit",
+                circuitName = "Security Test Circuit",
+                country = "Testland",
+                locality = "Testville",
+                date = raceDate,
+                time = LocalTime.of(14, 0)
+            )
+        )
+    }
 
     private val predictionJson = """
         {

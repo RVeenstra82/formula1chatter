@@ -45,7 +45,9 @@ test.describe('Routing', () => {
     await expect(page.getByText(upcomingRace.circuitName).first()).toBeVisible();
   });
 
-  test('stats page renders figures from the API', async ({ page }) => {
+  test('stats page renders figures from the API', async ({ page, loginAs }) => {
+    // Stats are behind a login gate; auth.spec covers the logged-out view.
+    await loginAs(testUser);
     await page.goto('/stats');
     await page.waitForLoadState('networkidle');
 
@@ -83,12 +85,12 @@ test.describe('Language switching', () => {
   test('switching to Dutch changes the interface copy', async ({ page }) => {
     await page.goto('/leaderboard');
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Login Required')).toBeVisible();
+    await expect(page.getByText('Join the Competition')).toBeVisible();
 
     // The navbar renders a desktop and a mobile switcher; either will do.
     await page.locator('nav').getByRole('button', { name: /Nederlands/i }).first().click();
 
-    await expect(page.getByText('Inloggen Vereist')).toBeVisible();
+    await expect(page.getByText('Doe Mee aan de Competitie')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('language'))).toBe('nl');
   });
 });

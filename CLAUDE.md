@@ -9,7 +9,7 @@ Formula 1 Chatter is an F1 prediction platform where users predict race podiums,
 ## Tech Stack
 
 - **Backend:** Kotlin + Spring Boot 3 (JVM 17), JPA/Hibernate, PostgreSQL
-- **Frontend:** React 19 + TypeScript, Vite, Tailwind CSS + MUI, React Query
+- **Frontend:** React 19 + TypeScript, Vite, Tailwind CSS, React Query
 - **Auth:** Facebook OAuth2 → JWT tokens stored in localStorage
 - **External APIs:** Jolpica (F1 race data), OpenF1 (driver photos)
 - **Deployment:** Backend on Render, frontend on Vercel
@@ -39,6 +39,7 @@ npm run dev          # starts backend + frontend concurrently
 npm run dev              # Vite dev server on :5173 (proxies /api → :8090)
 npm run build            # tsc + vite build
 npm run lint             # ESLint
+npx playwright install   # required once, and again after @playwright/test updates
 npx playwright test      # run all E2E tests
 npx playwright test tests/auth.spec.ts              # single test file
 npx playwright test --headed                         # run with browser visible
@@ -85,8 +86,11 @@ Frontend (React SPA) → Axios client with JWT interceptor → Spring Boot REST 
 6. Axios interceptor attaches `Authorization: Bearer {token}` to all requests
 7. `JwtAuthenticationFilter` validates JWT on each backend request
 
-### Admin Authorization
-Admin status is determined by checking the user's email/Facebook ID in `UserService`. The `isAdmin` flag is included in the `UserDto` and JWT-derived user object. Admin endpoints are at `/api/admin/**`.
+### Prediction Privacy
+Predictions are private until nobody can still submit or change one. `PredictionService.arePredictionsRevealed()` is the single rule: a race is revealed once it is completed or its prediction window has closed (5 minutes before the start). Endpoints returning the whole field throw `PredictionsNotRevealedException` → 403 before that point, and `/predictions/user/{id}/...` returns 403 unless the id is the caller's own.
+
+### Seasons
+`F1SeasonUtils.getCurrentSeason()` is the calendar year and is for the *sync* side only — it answers "which season should we fetch?". Read paths use `SeasonResolver.displaySeason()`, which falls back to the latest season holding data. Without that, the app empties out on 1 January, before the new calendar is published.
 
 ### Scoring System
 - 5 pts: correct 1st place
@@ -130,5 +134,10 @@ Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, st
 - Backend server runs on port **8090** with context path `/api` (so endpoints are like `localhost:8090/api/races`)
 - Vite dev server proxies `/api` requests to `localhost:8090` — frontend code uses relative paths like `/races/next`
 - Use `Map<String, Any>` for mixed-type JSON response maps in Kotlin; convert numbers with `.toString()` when mixing with strings
-- Backend tests use H2 in-memory database with JUnit 5 + MockK/Mockito
+- Backend tests use H2 in-memory database with JUnit 5 + MockK/Mockito. Use `@MockitoBean`, not the deprecated `@MockBean`.
 - Frontend E2E tests use Playwright against `localhost:5173`
+
+### Writing E2E tests
+Import `test` from `./fixtures/test`, never from `@playwright/test`. The shared fixture stubs the API by pathname and **fails a test on any endpoint nothing stubbed**, so the suite needs no backend and no database. When a page starts calling a new endpoint, seed it in `tests/fixtures/test.ts` or stub it in the test with `api.stub()`. Use `loginAs(user)` for authenticated cases.
+
+Do not weaken an assertion to make a test pass. This suite previously went green with no backend running at all — every call failed, every page rendered its error state, and nothing was actually verified. The strict fixture exists to make that impossible.

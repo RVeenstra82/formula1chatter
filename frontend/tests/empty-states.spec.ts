@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/test';
+import { testUser } from './fixtures/data';
 
 // Helper to build a future date string (YYYY-MM-DD)
 function futureDate(daysFromNow: number): string {
@@ -87,7 +88,9 @@ test.describe('Empty state messages', () => {
       await expect(page.getByText('The first race weekend has not started yet')).toBeVisible();
     });
 
-    test('stats shows season not started', async ({ page }) => {
+    test('stats shows season not started', async ({ page, loginAs }) => {
+      // The stats page is behind a login gate.
+      await loginAs(testUser);
       const futureRaces = [
         buildRace({ id: '1', round: 1, date: futureDate(30), practice1Date: futureDate(28) }),
       ];
@@ -127,7 +130,9 @@ test.describe('Empty state messages', () => {
       await expect(page.getByText('Scores will be updated after the race results have been processed')).toBeVisible();
     });
 
-    test('stats shows waiting for results when race weekend started', async ({ page }) => {
+    test('stats shows waiting for results when race weekend started', async ({ page, loginAs }) => {
+      // The stats page is behind a login gate.
+      await loginAs(testUser);
       const racesWithPastPractice = [
         buildRace({ id: '1', round: 1, date: pastDate(1), practice1Date: pastDate(3), completed: false }),
       ];

@@ -3,6 +3,7 @@ package com.f1chatter.backend.controller
 import com.f1chatter.backend.config.SecurityConfig
 import com.f1chatter.backend.dto.RaceDto
 import com.f1chatter.backend.service.RaceService
+import com.f1chatter.backend.service.SeasonResolver
 import com.f1chatter.backend.service.JwtService
 import com.f1chatter.backend.service.UserService
 import org.junit.jupiter.api.Test
@@ -31,6 +32,9 @@ class RaceControllerTest {
 
     @MockitoBean
     private lateinit var userService: UserService
+
+    @MockitoBean
+    private lateinit var seasonResolver: SeasonResolver
 
     @Test
     @WithMockUser

@@ -40,6 +40,9 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()
+                    // The stats page is gated in the UI; without this the API
+                    // still hands out player names and scores to anyone asking.
+                    .requestMatchers("/stats/**").authenticated()
                     .requestMatchers("/**").permitAll()
             }
             .exceptionHandling { exceptions ->

@@ -1,0 +1,59 @@
+name: Keep Backend Awake
+
+# Render's free web services spin down after 15 minutes without traffic. A sleeping instance
+# means a ~60 second cold start for the next visitor, and — more importantly — the @Scheduled
+# jobs in DataSyncService and SeasonManagementService never fire while the JVM is down, so race
+# results silently stop being processed.
+#
+# This workflow pings the liveness endpoint often enough to keep the service running. The
+# endpoint touches no database, so Neon's compute can still suspend between real requests.
+#
+# Note: 10-minute pings keep the service up ~744 hours in a 31-day month, just inside Render's
+# 750 free instance-hours per workspace. Running a second free web service in the same workspace
+# would blow that budget — narrow the schedule (for example to race weekends) if that happens.
+#
+# GitHub disables scheduled workflows in repositories with no activity for 60 days, and queues
+# cron runs on a best-effort basis, so delays of 10+ minutes do happen. If the backend must never
+# sleep, point an external pinger such as cron-job.org at the same URL instead.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping health endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Ping backend
+        env:
+          # Set this as a repository variable (Settings → Secrets and variables → Actions →
+          # Variables). Falls back to the production URL when unset.
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://formula1chatter-1s2r.onrender.com' }}
+        run: |
+          set -euo pipefail
+
+          # --max-time 120 allows for a cold start; --retry covers a slow wake-up.
+          status=$(curl --silent --show-error \
+                        --location \
+                        --max-time 120 \
+                        --retry 3 \
+                        --retry-delay 20 \
+                        --retry-all-errors \
+                        --output /dev/null \
+                        --write-out '%{http_code}' \
+                        "${BACKEND_URL}/api/health")
+
+          echo "Health check returned HTTP ${status}"
+
+          if [ "${status}" != "200" ]; then
+            echo "::error::Backend health check failed with HTTP ${status}"
+            exit 1
+          fi

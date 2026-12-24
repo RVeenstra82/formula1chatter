@@ -1,4 +1,6 @@
-# Ignore Gradle cache and build output
+# Ignore Gradle cache and build output.
+# Keeping build/ out matters beyond image size: a stale host build/ directory would be copied into
+# the build context, and the Dockerfile's `build/libs/*.jar` glob could then pick up its artifacts.
 .gradle
 build
 
@@ -15,4 +17,4 @@ test-results
 test-output
 
 # Ignore OS files
-Thumbs.db 
+Thumbs.db

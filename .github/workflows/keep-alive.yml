@@ -36,7 +36,7 @@ jobs:
         env:
           # Set this as a repository variable (Settings → Secrets and variables → Actions →
           # Variables). Falls back to the production URL when unset.
-          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://formula1chatter.onrender.com' }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://formula1chatter-1s2r.onrender.com' }}
         run: |
           set -euo pipefail
 

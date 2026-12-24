@@ -21,7 +21,7 @@ This guide explains how to deploy the Formula 1 Chatter Championship application
 2. Add these Valid OAuth Redirect URIs:
    ```
    https://formula1chatter.vercel.app/api/login/oauth2/code/facebook
-   https://formula1chatter.onrender.com/api/login/oauth2/code/facebook
+   https://formula1chatter-1s2r.onrender.com/api/login/oauth2/code/facebook
    http://localhost:8090/api/login/oauth2/code/facebook
    ```
 3. **Important**: The backend will redirect to `https://formula1chatter.vercel.app/` after successful login
@@ -136,7 +136,7 @@ updating.
 endpoint touches no database, so Neon can still suspend between real requests.
 
 **Setup:** add a repository variable `BACKEND_URL` (Settings → Secrets and variables → Actions →
-Variables) pointing at your Render URL, e.g. `https://formula1chatter.onrender.com`. Without it the
+Variables) pointing at your Render URL, e.g. `https://formula1chatter-1s2r.onrender.com`. Without it the
 workflow falls back to that same default.
 
 **Caveats:**
@@ -160,8 +160,29 @@ workflow falls back to that same default.
 ### 3.2 Set Environment Variables
 Add this environment variable in Vercel:
 ```
-VITE_API_URL=https://your-render-backend-url.onrender.com/api
+VITE_API_URL=https://formula1chatter-1s2r.onrender.com/api
 ```
+
+The trailing `/api` is required: the backend serves everything under that context path, and the
+API client passes bare paths such as `/races/next`.
+
+### 3.3 When the backend URL changes
+Render assigns a new hostname whenever the service is recreated. Three places hold it, and only
+one of them is a Vercel setting:
+
+| Where | What |
+|---|---|
+| Vercel environment variables | `VITE_API_URL` |
+| `frontend/vercel.json` | The `Content-Security-Policy` header — both `connect-src` and `img-src` |
+| `frontend/src/api/client.ts` | The production fallback used when `VITE_API_URL` is unset |
+
+The CSP is the one that bites. A stale host there makes the browser block every request to the
+backend, and it surfaces as a CSP violation in the console rather than a network or CORS error, so
+the app simply renders empty. `img-src` matters too — driver photos are proxied through
+`/api/images/proxy` on the backend.
+
+Also update the backend's `CORS_ALLOWED_ORIGINS`, the Facebook app's valid OAuth redirect URIs,
+and the `BACKEND_URL` repository variable used by the keep-alive workflow.
 
 ## Step 4: Testing
 

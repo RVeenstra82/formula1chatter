@@ -21,7 +21,7 @@ class JwtAuthenticationFilter(
     private val environment: Environment
 ) : OncePerRequestFilter() {
 
-    private val logger = KotlinLogging.logger {}
+    private val log = KotlinLogging.logger {}
 
     private val isDevProfile: Boolean by lazy {
         environment.activeProfiles.contains("dev")

@@ -26,7 +26,7 @@ class AuthController(
     private val jwtService: JwtService,
     private val environment: Environment,
     private val objectMapper: ObjectMapper,
-    @Value("\${app.frontend-url}") private val frontendUrl: String
+    @param:Value("\${app.frontend-url}") private val frontendUrl: String
 ) {
     private val logger = KotlinLogging.logger {}
 

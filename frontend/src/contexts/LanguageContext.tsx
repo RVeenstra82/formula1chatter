@@ -290,6 +290,8 @@ const translations: Record<Language, Record<string, string>> = {
 
     // Leaderboard (missing)
     'leaderboard.loginRequired': 'Login Required',
+    'leaderboard.offSeason': 'Season {season} final standings',
+    'leaderboard.offSeasonHint': 'The next season calendar has not been published yet.',
 
     // Leaderboard teaser
     'leaderboard.teaserTitle': 'Join the Competition',
@@ -527,6 +529,8 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.noResults': 'Nog geen verdere resultaten beschikbaar voor dit seizoen.',
     'leaderboard.noRaceResults': 'Geen verdere voorspellingen voor deze race gedaan.',
     'leaderboard.loginRequired': 'Inloggen Vereist',
+    'leaderboard.offSeason': 'Eindstand seizoen {season}',
+    'leaderboard.offSeasonHint': 'De kalender van het nieuwe seizoen is nog niet gepubliceerd.',
     'leaderboard.loginToView': 'Je moet ingelogd zijn om de ranglijst te bekijken.',
 
     // Leaderboard teaser

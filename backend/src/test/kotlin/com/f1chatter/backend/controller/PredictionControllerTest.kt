@@ -16,7 +16,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
-import org.springframework.boot.test.mock.mockito.MockBean
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithMockUser
@@ -32,16 +32,16 @@ class PredictionControllerTest {
     @Autowired
     private lateinit var mockMvc: MockMvc
 
-    @MockBean
+    @MockitoBean
     private lateinit var predictionService: PredictionService
 
-    @MockBean
+    @MockitoBean
     private lateinit var jwtService: JwtService
 
-    @MockBean
+    @MockitoBean
     private lateinit var userService: UserService
 
-    @MockBean
+    @MockitoBean
     private lateinit var seasonResolver: SeasonResolver
 
     @Test

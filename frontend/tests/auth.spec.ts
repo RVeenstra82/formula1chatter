@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/test';
-import { leaderboard, testUser, upcomingRace } from './fixtures/data';
+import { leaderboard, statsOverview, testUser, upcomingRace } from './fixtures/data';
 
 test.describe('Logged-out visitors', () => {
   test('home page offers a way to log in', async ({ page }) => {
@@ -13,11 +13,15 @@ test.describe('Logged-out visitors', () => {
     await expect(loginButton.first()).toBeVisible();
   });
 
+  // These assert the gate by what it must do — offer a login and withhold the
+  // data — rather than by its wording, which is free to change.
   test('leaderboard is gated and leaks no standings', async ({ page }) => {
     await page.goto('/leaderboard');
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('Login Required')).toBeVisible();
+    await expect(
+      page.locator('main').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+    ).toBeVisible();
 
     // The gate is only worth anything if the data behind it stays hidden.
     for (const entry of leaderboard) {
@@ -29,9 +33,21 @@ test.describe('Logged-out visitors', () => {
     await page.goto(`/races/${upcomingRace.id}/predict`);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByRole('heading', { name: /login required/i })).toBeVisible();
+    await expect(
+      page.locator('main').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+    ).toBeVisible();
     // No prediction form may be reachable without an account.
     await expect(page.getByRole('button', { name: /save prediction/i })).toHaveCount(0);
+  });
+
+  test('stats are gated and leak no player data', async ({ page }) => {
+    await page.goto('/stats');
+    await page.waitForLoadState('networkidle');
+
+    await expect(
+      page.locator('main').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+    ).toBeVisible();
+    await expect(page.getByText(String(statsOverview.totalPredictions))).toHaveCount(0);
   });
 
   test('public pages render their real content', async ({ page }) => {

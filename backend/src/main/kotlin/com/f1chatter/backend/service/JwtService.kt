@@ -13,9 +13,9 @@ import javax.crypto.SecretKey
 
 @Service
 class JwtService(
-    @Value("\${jwt.secret}")
+    @param:Value("\${jwt.secret}")
     private val secretKey: String,
-    @Value("\${jwt.expiration:86400}") // 24 hours in seconds
+    @param:Value("\${jwt.expiration:86400}") // 24 hours in seconds
     private val expirationSeconds: Long
 ) {
     private val logger = KotlinLogging.logger {}

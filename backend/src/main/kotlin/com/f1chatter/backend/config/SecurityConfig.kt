@@ -22,8 +22,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 @EnableMethodSecurity
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
-    @org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String,
-    @org.springframework.beans.factory.annotation.Value("\${app.cors.allowed-origins}") private val allowedOrigins: List<String>
+    @param:org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String,
+    @param:org.springframework.beans.factory.annotation.Value("\${app.cors.allowed-origins}") private val allowedOrigins: List<String>
 ) {
 
     @Bean
@@ -40,6 +40,9 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()
+                    // The stats page is gated in the UI; without this the API
+                    // still hands out player names and scores to anyone asking.
+                    .requestMatchers("/stats/**").authenticated()
                     .requestMatchers("/**").permitAll()
             }
             .exceptionHandling { exceptions ->

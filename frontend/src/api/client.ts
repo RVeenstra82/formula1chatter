@@ -112,6 +112,13 @@ export interface PredictionResult {
   previousSeasonPosition?: number;
 }
 
+export interface SeasonInfo {
+  /** The season the API is serving data for. */
+  season: number;
+  /** True when that is a past season because this year's calendar is unpublished. */
+  isOffSeason: boolean;
+}
+
 export interface LeaderboardEntry {
   userId: number;
   userName: string;
@@ -206,6 +213,11 @@ export const api = {
 
   getNextRace: async (): Promise<Race> => {
     const response = await apiClient.get('/races/next');
+    return response.data;
+  },
+
+  getSeasonInfo: async (): Promise<SeasonInfo> => {
+    const response = await apiClient.get('/races/season-info');
     return response.data;
   },
 

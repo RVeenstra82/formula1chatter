@@ -15,7 +15,7 @@ import java.net.URI
 @RestController
 @RequestMapping("/images")
 class ImageProxyController(
-    @Qualifier("imageProxyRestTemplate") private val restTemplate: RestTemplate
+    @param:Qualifier("imageProxyRestTemplate") private val restTemplate: RestTemplate
 ) {
 
     private val allowedHosts = setOf(

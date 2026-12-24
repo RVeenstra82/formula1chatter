@@ -123,8 +123,16 @@ class SecurityConfigTest {
     }
 
     @Test
-    fun `GET stats overview is publicly accessible`() {
+    fun `GET stats requires authentication`() {
+        // Stats expose player names and scores, so the API must gate them too,
+        // not just the page that renders them.
         mockMvc.perform(get("/api/stats/overview").contextPath("/api"))
-            .andExpect(status().isOk)
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `GET stats user-comparison requires authentication`() {
+        mockMvc.perform(get("/api/stats/user-comparison").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
     }
 }

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import type { LeaderboardEntry, Race, PredictionResult } from '../api/client';
+import type { LeaderboardEntry, Race, PredictionResult, SeasonInfo } from '../api/client';
 import { api } from '../api/client';
 import FacebookIcon from '../components/common/FacebookIcon';
 import PositionChangeIndicator from '../components/prediction/PositionChangeIndicator';
@@ -15,6 +15,12 @@ const LeaderboardPage: React.FC = () => {
   const { user, login, isLoading: isLoadingAuth } = useAuth();
   const [viewMode, setViewMode] = useState<ViewMode>('season');
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
+
+  // Which season the API is answering for; may be a past one off-season.
+  const { data: seasonInfo } = useQuery<SeasonInfo>({
+    queryKey: ['season-info'],
+    queryFn: () => api.getSeasonInfo(),
+  });
 
   // Fetch all races to get completed ones for the race menu
   const { data: allRaces = [] } = useQuery<Race[]>({
@@ -271,7 +277,21 @@ const LeaderboardPage: React.FC = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-white mb-8">{t('leaderboard.title')}</h1>
+      <h1 className="text-3xl font-bold text-white mb-4">{t('leaderboard.title')}</h1>
+
+      {/* Say plainly when these standings are a finished season rather than a
+          live one, which happens between the last race and the new calendar. */}
+      {seasonInfo?.isOffSeason && (
+        <div
+          className="mb-8 rounded-lg border border-podium-gold/30 bg-podium-gold/10 px-4 py-3"
+          data-testid="off-season-banner"
+        >
+          <p className="font-semibold text-podium-gold">
+            {t('leaderboard.offSeason').replace('{season}', String(seasonInfo.season))}
+          </p>
+          <p className="text-sm text-slate-400">{t('leaderboard.offSeasonHint')}</p>
+        </div>
+      )}
 
       {/* View Mode Toggle */}
       {completedRaces.length > 0 && <div className="mb-8">

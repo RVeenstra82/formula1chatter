@@ -319,6 +319,33 @@ class RaceResultScoringIntegrationTest {
             val results = predictionRepository.findByRaceIdOrderByScoreDesc("2026-1")
             assertThat(results[0].score).isEqualTo(5)
         }
+
+        @Test
+        fun `leaderboard still loads when a user has only unscored predictions`() {
+            // The normal state for anyone who predicted the next race: SUM(score) is null for
+            // them, which used to blow up the whole leaderboard for every user.
+            val finished = createRace(
+                id = "2026-1",
+                round = 1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val upcoming = createRace("2026-2", 2, completed = false)
+
+            createPrediction(alice, finished, "verstappen", "norris", "leclerc")
+            predictionService.calculateScores("2026-1")
+
+            // Bob has predicted only the race that has not run yet.
+            createPrediction(bob, upcoming, "norris", "verstappen", "leclerc")
+
+            val leaderboard = predictionService.getSeasonLeaderboard(2026)
+
+            assertThat(leaderboard.map { it.userName to it.totalScore })
+                .containsExactly("Alice" to 9, "Bob" to 0)
+            assertThat(predictionService.getUserSeasonScore(requireNotNull(bob.id), 2026)).isZero()
+        }
     }
 
     @Nested

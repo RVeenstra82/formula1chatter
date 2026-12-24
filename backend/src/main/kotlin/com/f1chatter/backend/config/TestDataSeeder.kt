@@ -21,6 +21,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationListener
 import org.springframework.context.annotation.Profile
 import org.springframework.core.env.Environment
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 import java.time.LocalTime
@@ -56,7 +57,8 @@ class TestDataSeeder(
     private val sprintPredictionRepository: SprintPredictionRepository,
     private val predictionService: PredictionService,
     private val sprintPredictionService: SprintPredictionService,
-    private val environment: Environment
+    private val environment: Environment,
+    private val jdbcTemplate: JdbcTemplate
 ) : ApplicationListener<ApplicationReadyEvent> {
 
     private val logger = KotlinLogging.logger {}
@@ -141,6 +143,7 @@ class TestDataSeeder(
         val races = seedRaces()
         val sprintRaces = seedSprintRaces(races)
         val users = seedUsers()
+        seedTestUser()
         seedPredictions(users, races)
         seedSprintPredictions(users, sprintRaces)
 
@@ -381,6 +384,23 @@ class TestDataSeeder(
             )
         }
         return userRepository.saveAll(users).toList()
+    }
+
+    /**
+     * Gives [User.TEST_USER] a real row.
+     *
+     * On the dev profile `AuthController` accepts a fixed bearer token and answers with that
+     * identity, but nothing ever persisted it. Saving a prediction as the test user therefore
+     * failed on the foreign key from `predictions` to `users`. Its id is fixed at 0, which an
+     * identity column will not accept through JPA, so insert it directly.
+     */
+    private fun seedTestUser() {
+        val template = User.TEST_USER
+        val saved = userRepository.save(template.copy(id = null))
+
+        // Re-key rather than insert by hand, so the row keeps whatever columns the entity
+        // gains later without this seeder having to know about them.
+        jdbcTemplate.update("UPDATE users SET id = ? WHERE id = ?", template.id, saved.id)
     }
 
     /**

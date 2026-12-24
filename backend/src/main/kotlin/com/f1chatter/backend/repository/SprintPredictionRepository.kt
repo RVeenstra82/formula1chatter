@@ -17,7 +17,8 @@ interface SprintPredictionRepository : JpaRepository<SprintPrediction, Long> {
     fun findBySprintRaceIdOrderByScoreDesc(sprintRaceId: String): List<SprintPrediction>
 
     @Query(
-        "SELECT SUM(sp.score) FROM SprintPrediction sp WHERE sp.user.id = :userId AND sp.sprintRace.season = :season"
+        "SELECT COALESCE(SUM(sp.score), 0) FROM SprintPrediction sp " +
+            "WHERE sp.user.id = :userId AND sp.sprintRace.season = :season"
     )
     fun getTotalSprintScoreByUserIdAndSeason(userId: Long, season: Int): Int?
 

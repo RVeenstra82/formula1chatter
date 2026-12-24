@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import type { LeaderboardEntry, Prediction, PredictionResult, Race } from '../api/client';
 import RaceCard from '../components/race/RaceCard';
 import SectionHeading from '../components/common/SectionHeading';
+import LoginButton from '../components/common/LoginButton';
 import StandingsTable from '../components/home/StandingsTable';
 import NextRacePanel from '../components/home/NextRacePanel';
 import YourPredictionPanel from '../components/home/YourPredictionPanel';
@@ -30,7 +31,7 @@ const StatTile: React.FC<{ label: string; value: string; suffix?: string; accent
 );
 
 const HomePage: React.FC = () => {
-  const { user, login } = useAuth();
+  const { user } = useAuth();
   const { t } = useLanguage();
 
   const { data: nextRace, isLoading: isLoadingRace } = useQuery<Race>({
@@ -134,12 +135,7 @@ const HomePage: React.FC = () => {
               {t('home.subtitle')}
             </p>
 
-            <button
-              onClick={login}
-              className="btn btn-primary text-base sm:text-lg px-6 sm:px-8 py-3 red-glow-hover"
-            >
-              {t('home.loginToStart')}
-            </button>
+            <LoginButton className="btn btn-primary text-base sm:text-lg px-6 sm:px-8 py-3 red-glow-hover inline-block" />
           </div>
 
           <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-f1-red to-transparent"></div>
@@ -174,9 +170,7 @@ const HomePage: React.FC = () => {
                 </svg>
               </span>
               <p className="text-sm text-slate-400 font-body">{t('leaderboard.loginToView')}</p>
-              <button onClick={login} className="btn btn-secondary">
-                {t('common.login')}
-              </button>
+              <LoginButton className="btn btn-secondary" />
             </div>
           </div>
         </div>

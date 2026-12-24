@@ -35,6 +35,11 @@ dependencies {
     implementation(libs.persistence.api)
     implementation("org.springframework.boot:spring-boot-starter-cache")
     implementation(libs.caffeine)
+
+    // Outbound mail for email verification and password reset. The JavaMailSender
+    // bean only exists when spring.mail.host is configured; MailService falls back
+    // to logging the link so local development needs no SMTP server.
+    implementation("org.springframework.boot:spring-boot-starter-mail")
     
     // JWT dependencies
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")

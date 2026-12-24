@@ -18,8 +18,8 @@ const DataDeletion: React.FC = () => {
           <div className="bg-f1-bg p-4 rounded-md mb-4">
             <h3 className="font-semibold text-white mb-2">Method 1: Direct Request</h3>
             <p className="text-slate-300">
-              Send an email to <strong>datadeletion@f1chatter.com</strong> with the following
-              information:
+              Send an email to <strong>formula1chatter.lip445@slmails.com</strong> with the
+              following information:
             </p>
             <ul className="list-disc pl-6 mt-2 text-slate-300">
               <li>Subject line: "Data Deletion Request"</li>

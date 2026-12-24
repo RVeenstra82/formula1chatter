@@ -84,6 +84,32 @@ Neon instead — see [Step 2b](#step-2b-database-on-neon).
 The application creates its tables automatically on first run (`ddl-auto: update`), so a fresh
 database needs no migration script.
 
+A database that already holds data is a different matter: `ddl-auto: update` only ever *adds*. It
+cannot drop a `NOT NULL`, and adding a `NOT NULL` column to a table with rows fails outright.
+Changes of that kind ship as a script in `backend/db/`, to be run against the database **before**
+the deploy. The email sign-in release needs `backend/db/2026-12-24-email-auth.sql`; it is
+idempotent.
+
+### 2.4 Email Sign-In (SMTP)
+
+Registration with an email address needs an SMTP server for the confirmation and password-reset
+mails. Any provider works; a free tier is plenty for this app's volume (Brevo allows 300 mails a
+day).
+
+```
+SPRING_MAIL_HOST=smtp-relay.brevo.com
+SPRING_MAIL_PORT=587
+SPRING_MAIL_USERNAME=your-smtp-login
+SPRING_MAIL_PASSWORD=your-smtp-key
+MAIL_FROM=F1 Chatter <no-reply@your-domain>
+```
+
+- `SPRING_MAIL_HOST` is the switch. While it is unset, the app logs each link instead of sending
+  it, which is what local development and CI use. Setting it to an empty string is **not** the same
+  as leaving it out: Spring Boot then builds a mail sender that cannot connect.
+- `MAIL_FROM` must be on a domain whose SPF and DKIM records point at the SMTP provider, or the
+  mails land in spam.
+
 ## Step 2b: Database on Neon
 
 [Neon](https://neon.tech) offers a permanently free Postgres tier (1 GB storage per project, no
@@ -146,6 +172,12 @@ workflow falls back to that same default.
 - GitHub disables scheduled workflows in repositories with no activity for 60 days, and queues
   cron runs on a best-effort basis. For a hard guarantee, point an external pinger such as
   [cron-job.org](https://cron-job.org) at the same URL instead.
+
+**Before deploying the email sign-in release**, run
+`backend/db/2026-12-24-email-auth.sql` against the existing database. Hibernate
+runs with `ddl-auto=update`, which only adds things — it cannot drop the
+`NOT NULL` on `users.facebook_id`, and adding a `NOT NULL` column to a table
+that already has rows fails. The script is idempotent.
 
 ## Step 3: Vercel Frontend Deployment
 

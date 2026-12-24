@@ -5,12 +5,12 @@ test.describe('Logged-out visitors', () => {
   test('home page offers a way to log in', async ({ page }) => {
     await page.goto('/');
 
-    const loginButton = page
-      .locator('nav')
-      .getByRole('button')
-      .filter({ hasText: /login|facebook/i });
+    // The nav offers one entry point: a link to /login, which carries both
+    // the email form and the Facebook button.
+    const loginLink = page.locator('nav').getByRole('link', { name: /login|inloggen/i });
 
-    await expect(loginButton.first()).toBeVisible();
+    await expect(loginLink.first()).toBeVisible();
+    await expect(loginLink.first()).toHaveAttribute('href', '/login');
   });
 
   // These assert the gate by what it must do — offer a login and withhold the
@@ -22,8 +22,7 @@ test.describe('Logged-out visitors', () => {
     await expect(
       page
         .locator('main')
-        .getByRole('button')
-        .filter({ hasText: /login|facebook/i })
+        .getByRole('link', { name: /login|inloggen/i })
         .first()
     ).toBeVisible();
 
@@ -40,8 +39,7 @@ test.describe('Logged-out visitors', () => {
     await expect(
       page
         .locator('main')
-        .getByRole('button')
-        .filter({ hasText: /login|facebook/i })
+        .getByRole('link', { name: /login|inloggen/i })
         .first()
     ).toBeVisible();
     // No prediction form may be reachable without an account.
@@ -55,8 +53,7 @@ test.describe('Logged-out visitors', () => {
     await expect(
       page
         .locator('main')
-        .getByRole('button')
-        .filter({ hasText: /login|facebook/i })
+        .getByRole('link', { name: /login|inloggen/i })
         .first()
     ).toBeVisible();
     await expect(page.getByText(String(statsOverview.totalPredictions))).toHaveCount(0);
@@ -100,8 +97,7 @@ test.describe('Logged-in users', () => {
     await expect(
       page
         .locator('nav')
-        .getByRole('button')
-        .filter({ hasText: /login|facebook/i })
+        .getByRole('link', { name: /login|inloggen/i })
         .first()
     ).toBeVisible();
 

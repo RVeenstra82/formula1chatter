@@ -78,6 +78,44 @@ class DriverServiceTest {
         verify { openF1ApiService.fetchActiveDriversForDate(todayRace.date, constructorRepository) }
     }
 
+    @Test
+    fun `getActiveDriversForRace leaves out reserve drivers without a team`() {
+        // The season driver list from Jolpica also contains rookies who only drove FP1. They
+        // have no constructor and must not take up slots in the prediction dropdown.
+        val raceId = "2026-03"
+        val futureRace = sampleRace(raceId, LocalDate.now().plusDays(10))
+        every { raceRepository.findByIdOrNull(raceId) } returns futureRace
+
+        val team = Constructor(id = "rb", name = "RB F1 Team", nationality = "IT", url = "")
+        val lawson = Driver(id = "lawson", code = "LAW", permanentNumber = "30", givenName = "Liam", familyName = "Lawson", dateOfBirth = "", nationality = "NZ", url = "", constructor = team, profilePictureUrl = null)
+        val hadjar = Driver(id = "hadjar", code = "HAD", permanentNumber = "6", givenName = "Isack", familyName = "Hadjar", dateOfBirth = "", nationality = "FR", url = "", constructor = team, profilePictureUrl = null)
+        val fp1Rookie = Driver(id = "jak_crawford", code = "CRA", permanentNumber = "34", givenName = "Jak", familyName = "Crawford", dateOfBirth = "", nationality = "US", url = "", constructor = null, profilePictureUrl = null)
+        every { driverRepository.findAll() } returns listOf(fp1Rookie, lawson, hadjar)
+
+        val result = driverService.getActiveDriversForRace(raceId)
+
+        assertEquals(listOf("hadjar", "lawson"), result.map { it.id })
+    }
+
+    @Test
+    fun `getActiveDriversForRace keeps a stand-in driver reported by OpenF1`() {
+        // OpenF1 reports who is actually at the track, so a substitute for an injured driver
+        // must come through untouched even though the stored line-up disagrees.
+        val raceId = "2026-04"
+        val todayRace = sampleRace(raceId, LocalDate.now())
+        every { raceRepository.findByIdOrNull(raceId) } returns todayRace
+
+        val team = Constructor(id = "rb", name = "RB F1 Team", nationality = "IT", url = "")
+        val hadjar = Driver(id = "hadjar", code = "HAD", permanentNumber = "6", givenName = "Isack", familyName = "Hadjar", dateOfBirth = "", nationality = "FR", url = "", constructor = team, profilePictureUrl = null)
+        val standIn = Driver(id = "ryo_hirakawa", code = "HIR", permanentNumber = "50", givenName = "Ryo", familyName = "Hirakawa", dateOfBirth = "", nationality = "JP", url = "", constructor = team, profilePictureUrl = null)
+        every { openF1ApiService.fetchActiveDriversForDate(todayRace.date, constructorRepository) } returns
+            listOf(hadjar, standIn)
+
+        val result = driverService.getActiveDriversForRace(raceId)
+
+        assertEquals(setOf("hadjar", "ryo_hirakawa"), result.map { it.id }.toSet())
+    }
+
     private fun sampleRace(id: String, date: LocalDate): Race {
         return Race(
             id = id,

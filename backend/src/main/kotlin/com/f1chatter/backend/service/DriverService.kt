@@ -39,19 +39,23 @@ class DriverService(
             emptyList()
         }
 
-        val driversSource = if (participants.isNotEmpty()) participants else driverRepository.findAll()
+        // OpenF1 reports who is actually at the track, including any stand-in driver, so that
+        // list is authoritative and needs no further filtering.
+        if (participants.isNotEmpty()) {
+            return participants.sortedWith(driverDisplayOrder).map { mapToDto(it) }
+        }
+
+        // Falling back to the stored line-up. The season driver list also contains reserve and
+        // rookie FP1 drivers; they have no constructor, so drop them rather than letting them
+        // share one "no team" slot in the dropdown.
+        val allDrivers = driverRepository.findAll().toList()
+        val racingDrivers = allDrivers.filter { it.constructor != null }
+        val driversSource = racingDrivers.ifEmpty { allDrivers }
 
         // Limit to max 2 per team, consistent ordering for UI
         val perTeamCount = mutableMapOf<String?, Int>()
         val filtered = driversSource
-            .sortedWith(
-                compareBy(
-                    { it.constructor?.name.orEmpty() },
-                    { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
-                    { it.familyName },
-                    { it.givenName }
-                )
-            )
+            .sortedWith(driverDisplayOrder)
             .filter { driver ->
                 val teamId = driver.constructor?.id
                 val count = perTeamCount.getOrDefault(teamId, 0)
@@ -65,6 +69,13 @@ class DriverService(
 
         return filtered.map { mapToDto(it) }
     }
+
+    private val driverDisplayOrder = compareBy<Driver>(
+        { it.constructor?.name.orEmpty() },
+        { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
+        { it.familyName },
+        { it.givenName }
+    )
 
     private fun mapToDto(driver: Driver): DriverDto {
         return DriverDto(

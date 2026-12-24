@@ -80,6 +80,61 @@ class JolpicaApiService(
         }
     }
 
+    /**
+     * Result of a paginated Jolpica fetch. [complete] is false when one of the pages failed,
+     * so callers can avoid destructive actions (like pruning) on partial data.
+     */
+    private data class PagedResult(val items: List<Map<*, *>>, val complete: Boolean)
+
+    /**
+     * Jolpica paginates every collection endpoint and defaults to a limit of 30. A season can
+     * easily return more than 30 drivers (regular drivers plus mandatory rookie FP1 entries),
+     * so fetching a single page silently truncates the list. This walks all pages.
+     */
+    private fun fetchAllPages(
+        requestUrl: String,
+        extract: (Map<*, *>) -> List<Map<*, *>>
+    ): PagedResult {
+        val all = mutableListOf<Map<*, *>>()
+        var offset = 0
+        var page = 0
+
+        while (page < MAX_PAGES) {
+            val separator = if (requestUrl.contains("?")) "&" else "?"
+            val url = "$requestUrl${separator}limit=$PAGE_SIZE&offset=$offset"
+
+            val response = makeApiRequest(url, Map::class.java)
+            if (response == null) {
+                logger.warn { "Paginated fetch of $requestUrl failed at offset $offset" }
+                return PagedResult(all, complete = false)
+            }
+
+            val data = response["MRData"] as? Map<*, *>
+                ?: return PagedResult(all, complete = false)
+
+            val items = extract(data)
+            all.addAll(items)
+
+            val total = when (val raw = data["total"]) {
+                is Number -> raw.toInt()
+                is String -> raw.toIntOrNull()
+                else -> null
+            }
+
+            // No pagination metadata (or nothing left): treat what we have as the full result.
+            if (items.isEmpty() || total == null || all.size >= total) {
+                return PagedResult(all, complete = true)
+            }
+
+            offset += items.size
+            page++
+        }
+
+        logger.warn { "Paginated fetch of $requestUrl hit the page limit of $MAX_PAGES" }
+        return PagedResult(all, complete = false)
+    }
+
+
     private fun loadFromDatabaseCache(url: String): Map<*, *>? {
         return try {
             val cached = apiCacheRepository.findValidCacheByUrl(url, LocalDateTime.now())
@@ -196,11 +251,11 @@ class JolpicaApiService(
 
         val url = "$baseUrl/$currentSeason.json"
         logger.info { "Fetching races from $url for season $currentSeason" }
-
-        val response = makeApiRequest(url, Map::class.java) ?: return
-        val raceData = response["MRData"] as? Map<*, *>
-        val raceTable = raceData?.get("RaceTable") as? Map<*, *>
-        val races = (raceTable?.get("Races") as? List<Map<*, *>>).orEmpty()
+        
+        val races = fetchAllPages(url) { data ->
+            val raceTable = data["RaceTable"] as? Map<*, *>
+            raceTable?.get("Races") as? List<Map<*, *>> ?: emptyList()
+        }.items
 
         races.forEach { raceMap ->
             val round = raceMap["round"].toString().toInt()
@@ -274,17 +329,19 @@ class JolpicaApiService(
         val url = "$baseUrl/$dataYear/drivers.json"
         logger.info { "Fetching drivers from $url" }
 
-        val response = makeApiRequest(url, Map::class.java) ?: return
-        val data = response["MRData"] as? Map<*, *>
-        val driverTable = data?.get("DriverTable") as? Map<*, *>
-        val drivers = (driverTable?.get("Drivers") as? List<Map<*, *>>).orEmpty()
-
-        // Verwijder bestaande drivers voor het opnieuw toevoegen
-        val existingDrivers = driverRepository.findAll()
-        if (existingDrivers.isNotEmpty()) {
-            logger.info { "Removing ${existingDrivers.size} existing drivers" }
-            driverRepository.deleteAll(existingDrivers)
+        val result = fetchAllPages(url) { data ->
+            val driverTable = data["DriverTable"] as? Map<*, *>
+            driverTable?.get("Drivers") as? List<Map<*, *>> ?: emptyList()
         }
+        val drivers = result.items
+
+        if (drivers.isEmpty()) {
+            logger.warn { "No drivers returned for season $dataYear, keeping existing driver data" }
+            return
+        }
+
+        val existingById = driverRepository.findAll().associateBy { it.id }
+        val fetchedIds = mutableSetOf<String>()
 
         drivers.forEach { driverMap ->
             val driverId = driverMap["driverId"].toString()
@@ -296,6 +353,9 @@ class JolpicaApiService(
             val nationality = driverMap["nationality"].toString()
             val driverUrl = driverMap["url"].toString()
 
+            fetchedIds.add(driverId)
+            val existing = existingById[driverId]
+
             val driver = Driver(
                 id = driverId,
                 code = code,
@@ -306,8 +366,23 @@ class JolpicaApiService(
                 nationality = nationality,
                 url = driverUrl
             )
+            // Upsert rather than delete-and-recreate, so we keep data that only we have:
+            // the OpenF1 headshot and the constructor assigned by a previous sync.
+            driver.profilePictureUrl = existing?.profilePictureUrl
+            driver.constructor = existing?.constructor
 
             driverRepository.save(driver)
+        }
+
+        // Only prune when every page came back; a partial fetch must never delete real drivers.
+        if (result.complete) {
+            val stale = existingById.values.filter { it.id !in fetchedIds }
+            if (stale.isNotEmpty()) {
+                logger.info { "Removing ${stale.size} drivers no longer listed for season $dataYear" }
+                driverRepository.deleteAll(stale)
+            }
+        } else {
+            logger.warn { "Driver fetch for season $dataYear was incomplete, skipping cleanup of stale drivers" }
         }
 
         logger.info { "Successfully imported ${drivers.size} drivers" }
@@ -316,11 +391,11 @@ class JolpicaApiService(
     private fun fetchConstructorsForSeason(season: Int) {
         val url = "$baseUrl/$season/constructors.json"
         logger.info { "Fetching constructors from $url" }
-
-        val response = makeApiRequest(url, Map::class.java) ?: return
-        val data = response["MRData"] as? Map<*, *>
-        val constructorTable = data?.get("ConstructorTable") as? Map<*, *>
-        val constructors = (constructorTable?.get("Constructors") as? List<Map<*, *>>).orEmpty()
+        
+        val constructors = fetchAllPages(url) { data ->
+            val constructorTable = data["ConstructorTable"] as? Map<*, *>
+            constructorTable?.get("Constructors") as? List<Map<*, *>> ?: emptyList()
+        }.items
 
         constructors.forEach { constructorMap ->
             val constructorId = constructorMap["constructorId"].toString()
@@ -346,13 +421,16 @@ class JolpicaApiService(
         val url = "$baseUrl/$season/driverStandings.json"
         logger.info { "Fetching driver standings to assign constructors from $url" }
 
-        val response = makeApiRequest(url, Map::class.java)
-        val data = response?.get("MRData") as? Map<*, *>
-        val standingsTable = data?.get("StandingsTable") as? Map<*, *>
-        val standingsLists = (standingsTable?.get("StandingsLists") as? List<Map<*, *>>).orEmpty()
+        // The standings list itself is paginated by driver, so a 30-driver page would drop
+        // the tail of the grid and leave those drivers without a constructor.
+        val driverStandings = fetchAllPages(url) { data ->
+            val standingsTable = data["StandingsTable"] as? Map<*, *>
+            val standingsLists = standingsTable?.get("StandingsLists") as? List<Map<*, *>> ?: emptyList()
+            if (standingsLists.isEmpty()) emptyList()
+            else standingsLists[0]["DriverStandings"] as? List<Map<*, *>> ?: emptyList()
+        }.items
 
-        if (standingsLists.isNotEmpty()) {
-            val driverStandings = (standingsLists[0]["DriverStandings"] as? List<Map<*, *>>).orEmpty()
+        if (driverStandings.isNotEmpty()) {
             driverStandings.forEach { standingMap ->
                 val driverId = (standingMap["Driver"] as Map<*, *>)["driverId"].toString()
                 val constructorsList = (standingMap["Constructors"] as? List<Map<*, *>>).orEmpty()
@@ -371,10 +449,10 @@ class JolpicaApiService(
         constructors.forEach { constructor ->
             try {
                 val driversUrl = "$baseUrl/$season/constructors/${constructor.id}/drivers.json"
-                val driversResponse = makeApiRequest(driversUrl, Map::class.java) ?: return@forEach
-                val driversData = driversResponse["MRData"] as? Map<*, *>
-                val driverTable = driversData?.get("DriverTable") as? Map<*, *>
-                val drivers = (driverTable?.get("Drivers") as? List<Map<*, *>>).orEmpty()
+                val drivers = fetchAllPages(driversUrl) { data ->
+                    val driverTable = data["DriverTable"] as? Map<*, *>
+                    driverTable?.get("Drivers") as? List<Map<*, *>> ?: emptyList()
+                }.items
 
                 drivers.forEach { driverMap ->
                     val driverId = driverMap["driverId"].toString()
@@ -606,5 +684,11 @@ class JolpicaApiService(
 
         /** Results are only recorded once all three podium places are published. */
         const val PODIUM_SIZE = 3
+
+        /** Jolpica's maximum page size; its default is only 30. */
+        const val PAGE_SIZE = 100
+
+        /** Safety net so a misbehaving API can never spin us forever. */
+        const val MAX_PAGES = 20
     }
 }

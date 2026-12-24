@@ -149,6 +149,229 @@ class JolpicaApiServiceTest {
     }
 
     @Test
+    fun `fetchDriversForSeason follows pagination so no driver is dropped`() {
+        // Jolpica caps a page at 30 drivers while a season can list more, so the importer
+        // must keep paging; otherwise the tail of the alphabet (Verstappen) never arrives.
+        every { driverRepository.findAll() } returns emptyList()
+        every { constructorRepository.findAll() } returns emptyList()
+
+        fun driver(id: String, given: String, family: String) = mapOf(
+            "driverId" to id,
+            "code" to family.take(3).uppercase(),
+            "permanentNumber" to "1",
+            "givenName" to given,
+            "familyName" to family,
+            "dateOfBirth" to "1997-09-30",
+            "nationality" to "Dutch",
+            "url" to ""
+        )
+
+        fun driverPage(total: String, drivers: List<Map<String, String>>) = mapOf(
+            "MRData" to mapOf(
+                "total" to total,
+                "DriverTable" to mapOf("Drivers" to drivers)
+            )
+        )
+
+        val emptyConstructors = mapOf(
+            "MRData" to mapOf("ConstructorTable" to mapOf("Constructors" to emptyList<Map<*, *>>()))
+        )
+        val emptyStandings = mapOf(
+            "MRData" to mapOf("StandingsTable" to mapOf("StandingsLists" to emptyList<Map<*, *>>()))
+        )
+
+        every { restTemplate.getForObject(any<String>(), Map::class.java) } returnsMany listOf(
+            driverPage("3", listOf(driver("albon", "Alexander", "Albon"), driver("norris", "Lando", "Norris"))),
+            driverPage("3", listOf(driver("max_verstappen", "Max", "Verstappen"))),
+            emptyConstructors,
+            emptyStandings
+        )
+
+        val savedDrivers = mutableListOf<Driver>()
+        every { driverRepository.save(capture(savedDrivers)) } answers { firstArg() }
+
+        service.fetchDriversForSeason(2026, forceRefresh = true)
+
+        assertEquals(
+            listOf("albon", "norris", "max_verstappen"),
+            savedDrivers.map { it.id }
+        )
+    }
+
+    @Test
+    fun `fetchDriversForSeason keeps the profile picture of an existing driver`() {
+        // The sync used to delete and recreate every driver, throwing away the OpenF1
+        // headshot we fetched separately.
+        val existing = Driver(
+            id = "norris",
+            code = "NOR",
+            permanentNumber = "4",
+            givenName = "Lando",
+            familyName = "Norris",
+            dateOfBirth = "1999-11-13",
+            nationality = "British",
+            url = ""
+        )
+        existing.profilePictureUrl = "https://example.test/norris.png"
+
+        every { driverRepository.findAll() } returns listOf(existing)
+        every { constructorRepository.findAll() } returns emptyList()
+
+        val driversResponse = mapOf(
+            "MRData" to mapOf(
+                "DriverTable" to mapOf(
+                    "Drivers" to listOf(
+                        mapOf(
+                            "driverId" to "norris",
+                            "code" to "NOR",
+                            "permanentNumber" to "4",
+                            "givenName" to "Lando",
+                            "familyName" to "Norris",
+                            "dateOfBirth" to "1999-11-13",
+                            "nationality" to "British",
+                            "url" to ""
+                        )
+                    )
+                )
+            )
+        )
+        val emptyConstructors = mapOf(
+            "MRData" to mapOf("ConstructorTable" to mapOf("Constructors" to emptyList<Map<*, *>>()))
+        )
+        val emptyStandings = mapOf(
+            "MRData" to mapOf("StandingsTable" to mapOf("StandingsLists" to emptyList<Map<*, *>>()))
+        )
+
+        every { restTemplate.getForObject(any<String>(), Map::class.java) } returnsMany listOf(
+            driversResponse,
+            emptyConstructors,
+            emptyStandings
+        )
+
+        val savedDrivers = mutableListOf<Driver>()
+        every { driverRepository.save(capture(savedDrivers)) } answers { firstArg() }
+
+        service.fetchDriversForSeason(2026, forceRefresh = true)
+
+        assertEquals("https://example.test/norris.png", savedDrivers.single().profilePictureUrl)
+        verify(exactly = 0) { driverRepository.deleteAll(any<List<Driver>>()) }
+    }
+
+    @Test
+    fun `fetchDriversForSeason removes drivers that are no longer in the season line-up`() {
+        // A duplicate row created from OpenF1 under a non-Jolpica id must not linger, because
+        // predictions on that id can never match a race result.
+        val stale = Driver(
+            id = "nhulkenberg",
+            code = "HUL",
+            permanentNumber = "27",
+            givenName = "Nico",
+            familyName = "Hulkenberg",
+            dateOfBirth = "",
+            nationality = "",
+            url = ""
+        )
+
+        every { driverRepository.findAll() } returns listOf(stale)
+        every { constructorRepository.findAll() } returns emptyList()
+
+        val driversResponse = mapOf(
+            "MRData" to mapOf(
+                "DriverTable" to mapOf(
+                    "Drivers" to listOf(
+                        mapOf(
+                            "driverId" to "hulkenberg",
+                            "code" to "HUL",
+                            "permanentNumber" to "27",
+                            "givenName" to "Nico",
+                            "familyName" to "Hülkenberg",
+                            "dateOfBirth" to "1987-08-19",
+                            "nationality" to "German",
+                            "url" to ""
+                        )
+                    )
+                )
+            )
+        )
+        val emptyConstructors = mapOf(
+            "MRData" to mapOf("ConstructorTable" to mapOf("Constructors" to emptyList<Map<*, *>>()))
+        )
+        val emptyStandings = mapOf(
+            "MRData" to mapOf("StandingsTable" to mapOf("StandingsLists" to emptyList<Map<*, *>>()))
+        )
+
+        every { restTemplate.getForObject(any<String>(), Map::class.java) } returnsMany listOf(
+            driversResponse,
+            emptyConstructors,
+            emptyStandings
+        )
+
+        val deleted = slot<List<Driver>>()
+        every { driverRepository.save(any<Driver>()) } answers { firstArg() }
+        every { driverRepository.deleteAll(capture(deleted)) } returns Unit
+
+        service.fetchDriversForSeason(2026, forceRefresh = true)
+
+        assertEquals(listOf("nhulkenberg"), deleted.captured.map { it.id })
+    }
+
+    @Test
+    fun `fetchDriversForSeason does not prune when a page failed`() {
+        // A partial fetch must never be mistaken for "these drivers no longer exist".
+        val existing = Driver(
+            id = "norris",
+            code = "NOR",
+            permanentNumber = "4",
+            givenName = "Lando",
+            familyName = "Norris",
+            dateOfBirth = "1999-11-13",
+            nationality = "British",
+            url = ""
+        )
+
+        every { driverRepository.findAll() } returns listOf(existing)
+        every { constructorRepository.findAll() } returns emptyList()
+
+        val firstPage = mapOf(
+            "MRData" to mapOf(
+                "total" to "3",
+                "DriverTable" to mapOf(
+                    "Drivers" to listOf(
+                        mapOf(
+                            "driverId" to "albon",
+                            "code" to "ALB",
+                            "permanentNumber" to "23",
+                            "givenName" to "Alexander",
+                            "familyName" to "Albon",
+                            "dateOfBirth" to "1996-03-23",
+                            "nationality" to "Thai",
+                            "url" to ""
+                        )
+                    )
+                )
+            )
+        )
+        val emptyConstructors = mapOf(
+            "MRData" to mapOf("ConstructorTable" to mapOf("Constructors" to emptyList<Map<*, *>>()))
+        )
+        val emptyStandings = mapOf(
+            "MRData" to mapOf("StandingsTable" to mapOf("StandingsLists" to emptyList<Map<*, *>>()))
+        )
+
+        every { restTemplate.getForObject(any<String>(), Map::class.java) } returnsMany listOf(
+            firstPage,
+            null, // second page fails
+            emptyConstructors,
+            emptyStandings
+        )
+        every { driverRepository.save(any<Driver>()) } answers { firstArg() }
+
+        service.fetchDriversForSeason(2026, forceRefresh = true)
+
+        verify(exactly = 0) { driverRepository.deleteAll(any<List<Driver>>()) }
+    }
+
+    @Test
     fun `updateRaceResults fills podium and fastest lap and marks completed`() {
         val race = Race(
             id = "2024-1",

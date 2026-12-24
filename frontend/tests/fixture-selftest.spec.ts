@@ -14,7 +14,7 @@ test.describe('Test harness', () => {
     expect(api.unmocked).toEqual([]);
   });
 
-  test('loginAs boots the app in an authenticated state', async ({ page, api, loginAs }) => {
+  test('loginAs boots the app in an authenticated state', async ({ page, loginAs }) => {
     await loginAs(testUser);
     await page.goto('/leaderboard');
     await page.waitForLoadState('networkidle');

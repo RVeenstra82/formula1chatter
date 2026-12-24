@@ -684,9 +684,12 @@ const StatsPage: React.FC = () => {
         </div>
 
         {/* Tab Navigation — dropdown on mobile, tabs on desktop */}
-        <div className="bg-f1-surface rounded-lg border border-f1-border mb-8 checkered-bg">
+        <div
+          className="bg-f1-surface rounded-lg border border-f1-border mb-8 checkered-bg overflow-hidden"
+          data-testid="stats-tabs"
+        >
           {/* Mobile dropdown */}
-          <div className="md:hidden p-3">
+          <div className="xl:hidden p-3">
             <select
               value={activeTab}
               onChange={(e) => {
@@ -709,7 +712,9 @@ const StatsPage: React.FC = () => {
             </select>
           </div>
           {/* Desktop tabs */}
-          <div className="hidden md:block border-b border-f1-border">
+          {/* The labels are long in Dutch: let the row scroll instead of
+              spilling out past the card's border. */}
+          <div className="hidden xl:block border-b border-f1-border overflow-x-auto scrollbar-hide">
             <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
               {tabs.map((tabItem) => (
                 <button

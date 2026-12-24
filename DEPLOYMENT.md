@@ -33,22 +33,47 @@ This guide explains how to deploy the Formula 1 Chatter Championship application
 
 ## Step 2: Render Backend Deployment
 
+Render has **no native Java runtime** — JVM services build from a Dockerfile. `backend/Dockerfile`
+builds the jar and runs it on a JRE image, sized for the 512 MB free instance.
+
 ### 2.1 Deploy to Render
-1. Connect your GitHub repository to Render
-2. Create a new Web Service
-3. Configure the service:
-   - **Build Command**: `cd backend && ./gradlew build`
-   - **Start Command**: `cd backend && java -jar build/libs/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=render`
-   - **Environment**: Java
+
+**Option A — Blueprint (recommended).** `render.yaml` in the repository root declares the service
+with the correct runtime, region, health check and JVM settings.
+
+1. In Render: **New → Blueprint**
+2. Connect the GitHub repository and select it
+3. Render reads `render.yaml` and shows the service it will create
+4. Fill in the values marked `sync: false` (see [2.2](#22-set-environment-variables)) and apply
+
+**Option B — Manual web service.** If you configure the service by hand instead:
+
+| Setting | Value |
+|---|---|
+| **Language / Runtime** | Docker |
+| **Root Directory** | `backend` |
+| **Dockerfile Path** | `./Dockerfile` (relative to the root directory) |
+| **Region** | Frankfurt (same region as the Neon project) |
+| **Health Check Path** | `/api/health` |
+| **Instance Type** | Free |
+
+Setting the root directory to `backend` matters: the Dockerfile does `COPY . .` and expects the
+Gradle project at the root of the build context. Leaving it empty makes the build context the
+whole repository, so Gradle finds no `build.gradle.kts` and the frontend is copied into the image
+for nothing. It also limits deploys to commits that touch `backend/`.
 
 ### 2.2 Set Environment Variables
 Add these environment variables in Render:
 ```
+SPRING_PROFILES_ACTIVE=render
 FACEBOOK_CLIENT_ID=your-facebook-app-id
 FACEBOOK_CLIENT_SECRET=your-facebook-app-secret
-JWT_SECRET=a-long-random-secret
-DATABASE_URL=your-postgresql-connection-string
+JWT_SECRET=a-long-random-secret-of-at-least-32-bytes
+DATABASE_URL=your-neon-connection-string
 ```
+
+`JWT_SECRET` is fed to `Keys.hmacShaKeyFor`, which rejects anything shorter than 32 bytes.
+Replacing it later invalidates every issued token and logs all users out.
 
 ### 2.3 Database Setup
 
@@ -210,6 +235,12 @@ VITE_API_URL=https://your-render-backend-url.onrender.com/api
 - **Cause**: a connection string with libpq-only parameters was passed through unchanged
 - **Solution**: the backend strips these in `DatabaseUrlParser`; check the "Resolved JDBC URL" log
   line on startup and add the offending parameter to `UNSUPPORTED_JDBC_PARAMS` if a new one appears
+
+#### Issue: Docker build fails on `COPY /app/build/libs/*.jar app.jar`
+- **Cause**: Gradle produced both `f1chatter-backend-<version>.jar` and a `-plain.jar`, and Docker
+  refuses a multi-file `COPY` to a single destination filename
+- **Solution**: the `jar` task is disabled in `backend/build.gradle.kts`, leaving only the
+  executable bootJar. Verify with `./gradlew clean bootJar && ls backend/build/libs/`
 
 #### Issue: Neon compute runs out of CU-hours before the month ends
 - **Cause**: connections are being held open, preventing scale-to-zero

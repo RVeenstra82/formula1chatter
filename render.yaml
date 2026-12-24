@@ -1,0 +1,38 @@
+# Render Blueprint — create the backend service with New → Blueprint instead of filling in the
+# dashboard by hand. See DEPLOYMENT.md for the full walkthrough.
+#
+# Render has no native Java runtime, so JVM services build from a Dockerfile.
+# The database is NOT defined here on purpose: it lives on Neon, because Render's free PostgreSQL
+# expires 30 days after creation and is then deleted.
+
+services:
+  - type: web
+    name: formula1chatter-backend
+    runtime: docker
+    plan: free
+    region: frankfurt # same region as the Neon project (aws-eu-central-1)
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+
+      # Neon connection string. Set in the dashboard — never commit it.
+      # Use the direct endpoint (DATABASE_URL_UNPOOLED), not the -pooler host: this service pools
+      # through HikariCP already, and Neon's pooler is PgBouncer in transaction mode.
+      - key: DATABASE_URL
+        sync: false
+
+      - key: FACEBOOK_CLIENT_ID
+        sync: false
+      - key: FACEBOOK_CLIENT_SECRET
+        sync: false
+
+      # Generated once by Render. Changing it later invalidates every issued JWT, logging all
+      # users out.
+      - key: JWT_SECRET
+        generateValue: true

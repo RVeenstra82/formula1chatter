@@ -16,17 +16,22 @@ interface PredictionRepository : JpaRepository<Prediction, Long> {
     @Query("SELECT p FROM Prediction p WHERE p.race.id = :raceId ORDER BY p.score DESC")
     fun findByRaceIdOrderByScoreDesc(raceId: String): List<Prediction>
 
-    @Query("SELECT SUM(p.score) FROM Prediction p WHERE p.user.id = :userId AND p.race.season = :season")
+    // COALESCE: SUM is null for a user whose predictions this season are all still
+    // unscored, and the non-null Kotlin return type turns that into a crash.
+    @Query(
+        "SELECT COALESCE(SUM(p.score), 0) FROM Prediction p " +
+            "WHERE p.user.id = :userId AND p.race.season = :season"
+    )
     fun getTotalScoreByUserIdAndSeason(userId: Long, season: Int): Int
 
     @Query(
-        "SELECT p.user.id as userId, SUM(p.score) as totalScore FROM Prediction p " +
+        "SELECT p.user.id as userId, COALESCE(SUM(p.score), 0) as totalScore FROM Prediction p " +
             "WHERE p.race.season = :season GROUP BY p.user.id ORDER BY totalScore DESC"
     )
     fun getSeasonLeaderboard(season: Int): List<UserScoreProjection>
 
     @Query(
-        "SELECT p.user.id as userId, SUM(p.score) as totalScore FROM Prediction p " +
+        "SELECT p.user.id as userId, COALESCE(SUM(p.score), 0) as totalScore FROM Prediction p " +
             "WHERE p.race.season = :season AND p.race.round < :round " +
             "GROUP BY p.user.id ORDER BY totalScore DESC"
     )

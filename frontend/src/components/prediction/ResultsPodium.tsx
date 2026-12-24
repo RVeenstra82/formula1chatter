@@ -1,22 +1,13 @@
 import React from 'react';
 import type { PredictionResult } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { initialsOf } from '../../utils/initials';
 
 interface ResultsPodiumProps {
   results: PredictionResult[];
 }
 
 type Step = 1 | 2 | 3;
-
-/** "Max Verstappen" -> "MV", "Ayrton" -> "A". */
-function initialsOf(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 const stepConfig: Record<Step, { place: string; avatar: string; label: string }> = {
   1: { place: 'podium-1st', avatar: 'w-20 h-20 sm:w-24 sm:h-24', label: 'text-base sm:text-lg' },

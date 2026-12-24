@@ -331,6 +331,250 @@ body::-webkit-scrollbar-thumb:hover {
     }
   }
 
+  /* --- Champion hero (leaderboard top three) ---
+     The leader gets a full panel; second and third sit beside it. Timings are
+     deliberately unhurried — the reveal reads as a presentation, not a flicker. */
+  .champ-grid {
+    @apply grid gap-4 mb-8 lg:grid-cols-[1.6fr_1fr];
+  }
+
+  .champ-hero {
+    @apply relative overflow-hidden rounded-xl p-5 sm:p-7;
+    background:
+      radial-gradient(ellipse 70% 100% at 12% 0%, rgba(251, 191, 36, 0.2), transparent 62%),
+      linear-gradient(135deg, #1a1626 0%, #0d0d14 60%);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 10px 40px rgba(0, 0, 0, 0.45);
+    animation: champ-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+  }
+
+  /* Slow light sweep across the panel, like a studio light passing over it. */
+  .champ-hero::after {
+    content: '';
+    @apply absolute pointer-events-none;
+    top: -60%;
+    bottom: -60%;
+    width: 150px;
+    left: -40%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.09), transparent);
+    transform: rotate(14deg);
+    filter: blur(14px);
+    animation: champ-sweep 7s ease-in-out 2s infinite;
+  }
+
+  .champ-tag {
+    @apply relative z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1;
+    @apply font-sans text-xs font-bold uppercase tracking-f1;
+    color: #140f00;
+    background: linear-gradient(135deg, #fde68a, #fbbf24);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+  }
+
+  .champ-hero-top {
+    @apply relative z-10 flex items-center gap-4 sm:gap-5 mt-4;
+  }
+
+  .champ-ring {
+    @apply relative rounded-full p-[3px] shrink-0;
+  }
+
+  .champ-ring-1 {
+    background: conic-gradient(from 180deg, #fde68a, #fbbf24, #92400e, #fbbf24, #fde68a);
+    box-shadow: 0 0 36px rgba(251, 191, 36, 0.4);
+    animation: champ-halo 5s ease-in-out 2s infinite;
+  }
+
+  .champ-ring-2 {
+    background: conic-gradient(from 180deg, #e5e7eb, #9ca3af, #4b5563, #9ca3af, #e5e7eb);
+  }
+
+  .champ-ring-3 {
+    background: conic-gradient(from 180deg, #fdba74, #f97316, #9a3412, #f97316, #fdba74);
+  }
+
+  .champ-avatar {
+    @apply rounded-full object-cover;
+    border: 2px solid #0a0a0f;
+  }
+
+  .champ-avatar-initials {
+    @apply flex items-center justify-center font-bold text-white;
+    background: linear-gradient(
+      145deg,
+      theme('colors.f1-surface-elevated'),
+      theme('colors.f1-border')
+    );
+  }
+
+  .champ-avatar-lg {
+    @apply w-20 h-20 sm:w-24 sm:h-24 text-2xl sm:text-3xl;
+  }
+
+  .champ-avatar-sm {
+    @apply w-12 h-12 sm:w-14 sm:h-14 text-base;
+  }
+
+  .champ-name {
+    @apply font-sans font-bold uppercase tracking-f1 text-white leading-none;
+    @apply text-2xl sm:text-3xl;
+  }
+
+  .champ-score {
+    @apply font-body font-bold leading-none mt-1.5 text-4xl sm:text-5xl;
+    color: theme('colors.podium-gold');
+    text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+  }
+
+  .champ-unit {
+    @apply text-base font-semibold uppercase tracking-f1 opacity-60;
+  }
+
+  /* slate-400, not slate-500: at this size slate-500 on the hero panel is
+     ~4.1:1, under the 4.5:1 WCAG AA floor for small text. */
+  .champ-sub {
+    @apply text-xs uppercase tracking-f1 text-slate-400 mt-1;
+  }
+
+  .champ-chips {
+    @apply relative z-10 flex flex-wrap gap-2 mt-5;
+  }
+
+  .champ-chip {
+    @apply rounded-full px-3 py-1 text-xs text-slate-300;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .champ-side {
+    @apply flex flex-col gap-4;
+  }
+
+  .champ-runner {
+    @apply relative overflow-hidden flex-1 flex items-center gap-3 sm:gap-4 rounded-xl p-4;
+    background: linear-gradient(135deg, #16161f, #0e0e15);
+    border: 1px solid theme('colors.f1-border');
+    animation: champ-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .champ-runner::before {
+    content: '';
+    @apply absolute left-0 top-0 bottom-0 w-[3px];
+  }
+
+  .champ-runner-2 {
+    border-color: rgba(203, 213, 225, 0.3);
+    animation-delay: 0.55s;
+  }
+
+  .champ-runner-2::before {
+    background: linear-gradient(to bottom, #f3f4f6, #6b7280);
+  }
+
+  .champ-runner-3 {
+    border-color: rgba(249, 115, 22, 0.3);
+    animation-delay: 0.85s;
+  }
+
+  .champ-runner-3::before {
+    background: linear-gradient(to bottom, #fed7aa, #c2410c);
+  }
+
+  /* slate-400 for the same contrast reason as .champ-sub, and this label is
+     smaller still. */
+  .champ-place {
+    @apply font-sans text-[11px] uppercase tracking-f1 text-slate-400;
+  }
+
+  .champ-runner-name {
+    @apply font-sans font-bold text-lg sm:text-xl text-white leading-tight;
+  }
+
+  .champ-runner-score {
+    @apply font-body font-bold leading-none ml-auto text-right text-2xl sm:text-3xl;
+  }
+
+  .champ-runner-score .champ-unit {
+    @apply text-xs;
+  }
+
+  .champ-runner-score-2 {
+    color: theme('colors.podium-silver');
+  }
+
+  .champ-runner-score-3 {
+    color: theme('colors.podium-bronze');
+  }
+
+  @keyframes champ-in {
+    from {
+      opacity: 0;
+      transform: translateY(22px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes champ-sweep {
+    0% {
+      left: -30%;
+    }
+    35%,
+    100% {
+      left: 125%;
+    }
+  }
+
+  @keyframes champ-halo {
+    0%,
+    100% {
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.32);
+    }
+    50% {
+      box-shadow: 0 0 44px rgba(251, 191, 36, 0.55);
+    }
+  }
+
+  /* --- Leaderboard standings table --- */
+  .standings-row {
+    @apply transition-colors;
+    animation: champ-row-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .standings-row:hover {
+    background: rgba(225, 6, 0, 0.06);
+  }
+
+  .standings-pos {
+    @apply font-sans font-bold text-lg text-slate-500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @keyframes champ-row-in {
+    from {
+      opacity: 0;
+      transform: translateX(-18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Respect a reduced-motion preference: show the final state immediately. */
+  @media (prefers-reduced-motion: reduce) {
+    .champ-hero,
+    .champ-hero::after,
+    .champ-ring-1,
+    .champ-runner,
+    .standings-row {
+      animation: none;
+    }
+  }
+
   /* --- Badges --- */
   .badge {
     @apply inline-block px-2 sm:px-3 py-1 rounded-full text-xs font-semibold border;

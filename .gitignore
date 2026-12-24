@@ -65,3 +65,5 @@ switch-git-config.sh
 
 # Temp directories
 temp-backend/
+.neon
+.env.local

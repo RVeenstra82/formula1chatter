@@ -149,10 +149,15 @@ Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, st
 
 ## Git Workflow
 
-- **Never commit directly to `main`.** Always create a feature branch first.
-- Branch naming: `feature/<short-description>`, `fix/<short-description>`, or `chore/<short-description>`
+- **Never commit directly to `main`.** Always create a branch first.
+- Branch naming: **entirely lowercase**, `<prefix>/<kebab-case-description>`. The prefixes are
+  `story/` (new functionality), `bugfix/` (fixing broken behaviour), `chore/` (maintenance,
+  dependencies, refactors, tooling) and `hotfix/` (urgent fixes that must reach production now).
+- Orca names its worktree branches `<GitHubUser>/<Worktree-Name>`, which does **not** follow this.
+  Rename with `git branch -m <new-name>` at the start of the task — before the first push, it costs
+  nothing.
 - Use `/branch` skill to create and switch to a new branch.
-- When work is done, commit on the feature branch and create a PR to `main`.
+- When work is done, commit on the branch and create a PR to `main`.
 - Load `.env` before starting dev: `export $(cat .env | xargs) && npm run dev`
 - **After creating a PR**, suggest reviewing the PR with `/review-pr` — do NOT suggest merging directly.
 

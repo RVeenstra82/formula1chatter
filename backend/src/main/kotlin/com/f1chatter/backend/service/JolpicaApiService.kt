@@ -34,11 +34,11 @@ class JolpicaApiService(
     private val driverRepository: DriverRepository,
     private val constructorRepository: ConstructorRepository,
     private val apiCacheRepository: ApiCacheRepository,
-    @Value("\${jolpica.api.base-url}")
+    @param:Value("\${jolpica.api.base-url}")
     private val baseUrl: String,
-    @Value("\${jolpica.api.rate-limit.requests-per-second:3}")
+    @param:Value("\${jolpica.api.rate-limit.requests-per-second:3}")
     private val requestsPerSecond: Int,
-    @Value("\${jolpica.api.rate-limit.max-retries:3}")
+    @param:Value("\${jolpica.api.rate-limit.max-retries:3}")
     private val maxRetries: Int
 ) {
     private val logger = KotlinLogging.logger {}

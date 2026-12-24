@@ -39,6 +39,10 @@ class SecurityConfig(
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
                     .requestMatchers("/sprint-predictions/user/**").authenticated()
+                    // Endpoints below expose participant names, so they stay behind login
+                    .requestMatchers("/predictions/leaderboard").authenticated()
+                    .requestMatchers("/predictions/race/*/results").authenticated()
+                    .requestMatchers("/sprint-predictions/sprint-race/*/results").authenticated()
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()

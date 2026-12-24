@@ -5,12 +5,15 @@ import { api } from '../api/client';
 import type { Race, PredictionResult } from '../api/client';
 
 import ResultsPodium from '../components/prediction/ResultsPodium';
+import FacebookIcon from '../components/common/FacebookIcon';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 const ResultsPage: React.FC = () => {
   const { raceId } = useParams<{ raceId: string }>();
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const { user, login, isLoading: isLoadingAuth } = useAuth();
 
   const { data: race, isLoading: isLoadingRace } = useQuery<Race>({
     queryKey: ['race', raceId],
@@ -18,17 +21,33 @@ const ResultsPage: React.FC = () => {
     enabled: !!raceId,
   });
 
+  // Results list every participant by name, so it stays behind login.
   const { data: results = [], isLoading: isLoadingResults } = useQuery<PredictionResult[]>({
     queryKey: ['results', raceId],
     queryFn: () => api.getRaceResults(raceId!),
-    enabled: !!raceId && !!race?.completed,
+    enabled: !!user && !!raceId && !!race?.completed,
   });
 
   if (!raceId) {
     return <div>{t('common.raceIdRequired')}</div>;
   }
 
-  const isLoading = isLoadingRace || isLoadingResults;
+  if (!isLoadingAuth && !user) {
+    return (
+      <div className="flex justify-center items-center py-24">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-white mb-4">{t('leaderboard.loginRequired')}</h1>
+          <p className="text-slate-400 mb-6">{t('leaderboard.loginToView')}</p>
+          <button onClick={login} className="btn btn-primary flex items-center mx-auto">
+            <FacebookIcon className="w-4 h-4 mr-2" />
+            {t('predict.loginFacebook')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isLoading = isLoadingAuth || isLoadingRace || isLoadingResults;
 
   if (isLoading) {
     return (

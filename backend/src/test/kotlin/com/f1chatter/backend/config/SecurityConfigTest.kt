@@ -89,6 +89,27 @@ class SecurityConfigTest {
             .andExpect(status().isUnauthorized)
     }
 
+    // ===== Endpoints exposing participant names require authentication =====
+
+    @Test
+    fun `GET leaderboard requires authentication`() {
+        mockMvc.perform(get("/api/predictions/leaderboard").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `GET race results requires authentication`() {
+        mockMvc.perform(get("/api/predictions/race/2026-1/results").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `GET sprint race results requires authentication`() {
+        mockMvc.perform(
+            get("/api/sprint-predictions/sprint-race/2026-1/results").contextPath("/api")
+        ).andExpect(status().isUnauthorized)
+    }
+
     // ===== Endpoints that MUST be publicly accessible =====
 
     @Test
@@ -113,12 +134,6 @@ class SecurityConfigTest {
     @Test
     fun `GET drivers is publicly accessible`() {
         mockMvc.perform(get("/api/drivers").contextPath("/api"))
-            .andExpect(status().isOk)
-    }
-
-    @Test
-    fun `GET leaderboard is publicly accessible`() {
-        mockMvc.perform(get("/api/predictions/leaderboard").contextPath("/api"))
             .andExpect(status().isOk)
     }
 

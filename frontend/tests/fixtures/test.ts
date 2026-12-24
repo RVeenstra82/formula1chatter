@@ -132,6 +132,9 @@ export const test = base.extend<Fixtures & WorkerOptions>({
         await api.stub('**/api/sprint-races/current-season', [sprintRace]);
         await api.stub('**/api/sprint-races/upcoming', []);
         await api.stub('**/api/predictions/leaderboard*', leaderboard);
+        // The dashboard asks whether you already predicted the next race; the
+        // real API answers 404 when you have not.
+        await api.stub('**/api/predictions/user/*/race/*', { error: 'Not found' }, 404);
         await api.stub(`**/api/predictions/race/${completedRace.id}/results`, raceResults);
         await api.stub('**/api/stats/overview', statsOverview);
         await api.stub('**/api/stats/driver-performance', { driverStats: [] });

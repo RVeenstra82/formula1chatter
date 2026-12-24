@@ -454,6 +454,20 @@ input:-webkit-autofill:focus {
   flex-shrink: 0;
 }
 
+/* Slanted red marks used in front of section titles (F1 broadcast style) */
+.section-mark {
+  display: inline-block;
+  width: 1.05rem;
+  height: 0.9rem;
+  background-image: repeating-linear-gradient(105deg, #e10600 0 0.2rem, transparent 0.2rem 0.45rem);
+}
+
+/* Tabular figures, so points and positions line up in columns */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
 /* Red glow effects */
 .red-glow {
   box-shadow: 0 0 20px var(--f1-red-glow);

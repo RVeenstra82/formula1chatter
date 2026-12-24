@@ -368,6 +368,44 @@ const translations: Record<Language, Record<string, string>> = {
     'profile.noRankingYet': 'No ranking yet',
     'profile.noRankingDescription': 'Your ranking will appear after the first completed race.',
     'profile.viewLeaderboard': 'View Full Leaderboard',
+
+    // Dashboard
+    'home.welcome': 'Welcome back',
+    'home.nextGrandPrix': 'Next Grand Prix',
+    'home.calendar': 'Race calendar',
+    'home.weekendSchedule': 'Weekend schedule',
+
+    // Standings panel
+    'standings.title': 'Standings',
+    'standings.pos': 'Pos',
+    'standings.participant': 'Participant',
+    'standings.points': 'Pts',
+    'standings.gap': 'Gap',
+    'standings.change': 'Position change in the last race',
+    'standings.you': 'You',
+    'standings.viewAll': 'View all',
+    'standings.participants': 'participants',
+    'standings.empty': 'The standings appear after the first completed race.',
+    'standings.yourPosition': 'Your position',
+    'standings.yourPoints': 'Your points',
+    'standings.gapToLeader': 'Gap to leader',
+
+    // Prediction status
+    'prediction.notYet': 'Not predicted yet',
+    'prediction.notYetHint': 'Submit your prediction before the race starts to score points.',
+    'prediction.reminderFor': 'for',
+    'prediction.missed': 'Prediction missed',
+    'prediction.missedHint': 'Predictions for this race are closed.',
+    'prediction.submitted': 'Submitted',
+    'prediction.change': 'Change prediction',
+    'prediction.locked': 'Predictions are closed for this race.',
+    'prediction.sprintMissing': 'You have not predicted the sprint race yet.',
+    'prediction.open': 'Open',
+
+    // Last race panel
+    'lastRace.title': 'Last race',
+    'lastRace.yourScore': 'Your score',
+    'lastRace.noPrediction': 'You did not predict this race.',
   },
   nl: {
     // Navigation
@@ -727,6 +765,44 @@ const translations: Record<Language, Record<string, string>> = {
     'profile.noRankingYet': 'Nog geen ranglijst',
     'profile.noRankingDescription': 'Je ranglijst verschijnt na de eerste voltooide race.',
     'profile.viewLeaderboard': 'Bekijk volledige ranglijst',
+
+    // Dashboard
+    'home.welcome': 'Welkom terug',
+    'home.nextGrandPrix': 'Volgende Grand Prix',
+    'home.calendar': 'Racekalender',
+    'home.weekendSchedule': 'Weekendschema',
+
+    // Standings panel
+    'standings.title': 'Klassement',
+    'standings.pos': 'Pos',
+    'standings.participant': 'Deelnemer',
+    'standings.points': 'Ptn',
+    'standings.gap': 'Verschil',
+    'standings.change': 'Positiewijziging in de laatste race',
+    'standings.you': 'Jij',
+    'standings.viewAll': 'Bekijk alles',
+    'standings.participants': 'deelnemers',
+    'standings.empty': 'Het klassement verschijnt na de eerste voltooide race.',
+    'standings.yourPosition': 'Jouw positie',
+    'standings.yourPoints': 'Jouw punten',
+    'standings.gapToLeader': 'Achterstand',
+
+    // Prediction status
+    'prediction.notYet': 'Nog niet voorspeld',
+    'prediction.notYetHint': 'Lever je voorspelling in voordat de race begint om punten te scoren.',
+    'prediction.reminderFor': 'voor',
+    'prediction.missed': 'Voorspelling gemist',
+    'prediction.missedHint': 'Voorspellen voor deze race is gesloten.',
+    'prediction.submitted': 'Ingevuld',
+    'prediction.change': 'Voorspelling wijzigen',
+    'prediction.locked': 'Voorspellen is gesloten voor deze race.',
+    'prediction.sprintMissing': 'Je hebt de sprintrace nog niet voorspeld.',
+    'prediction.open': 'Open',
+
+    // Last race panel
+    'lastRace.title': 'Laatste race',
+    'lastRace.yourScore': 'Jouw score',
+    'lastRace.noPrediction': 'Je hebt deze race niet voorspeld.',
   },
 };
 

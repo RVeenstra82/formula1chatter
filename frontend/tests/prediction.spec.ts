@@ -78,11 +78,61 @@ const completedRace = {
 };
 
 const drivers = [
-  { id: 'verstappen', code: 'VER', number: '1', firstName: 'Max', lastName: 'Verstappen', nationality: 'Dutch', constructorId: 'red_bull', constructorName: 'Red Bull', profilePictureUrl: null },
-  { id: 'norris', code: 'NOR', number: '4', firstName: 'Lando', lastName: 'Norris', nationality: 'British', constructorId: 'mclaren', constructorName: 'McLaren', profilePictureUrl: null },
-  { id: 'leclerc', code: 'LEC', number: '16', firstName: 'Charles', lastName: 'Leclerc', nationality: 'Monegasque', constructorId: 'ferrari', constructorName: 'Ferrari', profilePictureUrl: null },
-  { id: 'hamilton', code: 'HAM', number: '44', firstName: 'Lewis', lastName: 'Hamilton', nationality: 'British', constructorId: 'ferrari', constructorName: 'Ferrari', profilePictureUrl: null },
-  { id: 'russell', code: 'RUS', number: '63', firstName: 'George', lastName: 'Russell', nationality: 'British', constructorId: 'mercedes', constructorName: 'Mercedes', profilePictureUrl: null },
+  {
+    id: 'verstappen',
+    code: 'VER',
+    number: '1',
+    firstName: 'Max',
+    lastName: 'Verstappen',
+    nationality: 'Dutch',
+    constructorId: 'red_bull',
+    constructorName: 'Red Bull',
+    profilePictureUrl: null,
+  },
+  {
+    id: 'norris',
+    code: 'NOR',
+    number: '4',
+    firstName: 'Lando',
+    lastName: 'Norris',
+    nationality: 'British',
+    constructorId: 'mclaren',
+    constructorName: 'McLaren',
+    profilePictureUrl: null,
+  },
+  {
+    id: 'leclerc',
+    code: 'LEC',
+    number: '16',
+    firstName: 'Charles',
+    lastName: 'Leclerc',
+    nationality: 'Monegasque',
+    constructorId: 'ferrari',
+    constructorName: 'Ferrari',
+    profilePictureUrl: null,
+  },
+  {
+    id: 'hamilton',
+    code: 'HAM',
+    number: '44',
+    firstName: 'Lewis',
+    lastName: 'Hamilton',
+    nationality: 'British',
+    constructorId: 'ferrari',
+    constructorName: 'Ferrari',
+    profilePictureUrl: null,
+  },
+  {
+    id: 'russell',
+    code: 'RUS',
+    number: '63',
+    firstName: 'George',
+    lastName: 'Russell',
+    nationality: 'British',
+    constructorId: 'mercedes',
+    constructorName: 'Mercedes',
+    profilePictureUrl: null,
+  },
 ];
 
 const existingPrediction = {
@@ -126,13 +176,16 @@ const raceResults = [
 async function authenticateUser(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('authToken', 'test-token');
-    localStorage.setItem('user', JSON.stringify({
-      id: 0,
-      name: 'Test User',
-      email: 'testuser@f1chatter.com',
-      profilePictureUrl: null,
-      isAdmin: true,
-    }));
+    localStorage.setItem(
+      'user',
+      JSON.stringify({
+        id: 0,
+        name: 'Test User',
+        email: 'testuser@f1chatter.com',
+        profilePictureUrl: null,
+        isAdmin: true,
+      })
+    );
   });
 }
 
@@ -145,50 +198,61 @@ async function setupApiMocks(
     saveSuccess?: boolean;
   } = {}
 ) {
-  const {
-    race = futureRace,
-    existingPrediction: prediction = null,
-    saveSuccess = true,
-  } = options;
+  const { race = futureRace, existingPrediction: prediction = null, saveSuccess = true } = options;
 
   // Auth user endpoint
-  await page.route('**/api/auth/user', route =>
+  await page.route('**/api/auth/user', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(testUser) })
   );
 
-  await page.route('**/api/auth/status', route =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) })
+  await page.route('**/api/auth/status', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ authenticated: true }),
+    })
   );
 
   // Race data
-  await page.route(`**/api/races/${race.id}`, route =>
+  await page.route(`**/api/races/${race.id}`, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(race) })
   );
 
   // Drivers
-  await page.route(`**/api/drivers/active/${race.id}`, route =>
+  await page.route(`**/api/drivers/active/${race.id}`, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(drivers) })
   );
 
   // Existing prediction (null = no prediction yet)
-  await page.route(`**/api/predictions/user/*/race/${race.id}`, route => {
+  await page.route(`**/api/predictions/user/*/race/${race.id}`, (route) => {
     if (prediction) {
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(prediction) });
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(prediction),
+      });
     } else {
       route.fulfill({ status: 404, body: '' });
     }
   });
 
   // Save prediction
-  await page.route(`**/api/predictions/${race.id}`, route => {
+  await page.route(`**/api/predictions/${race.id}`, (route) => {
     if (route.request().method() === 'POST') {
       if (saveSuccess) {
-        route.fulfill({ status: 200, contentType: 'application/json', body: route.request().postData() || '{}' });
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: route.request().postData() || '{}',
+        });
       } else {
         route.fulfill({
           status: 400,
           contentType: 'application/json',
-          body: JSON.stringify({ error: 'Predictions are no longer accepted. Race starts within 5 minutes or has already started.' }),
+          body: JSON.stringify({
+            error:
+              'Predictions are no longer accepted. Race starts within 5 minutes or has already started.',
+          }),
         });
       }
     } else {
@@ -197,7 +261,7 @@ async function setupApiMocks(
   });
 
   // Leaderboard (needed by some page navigations)
-  await page.route('**/api/predictions/leaderboard*', route =>
+  await page.route('**/api/predictions/leaderboard*', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
   );
 }
@@ -229,16 +293,22 @@ test.describe('Prediction Page', () => {
 
   test('should show login prompt when not authenticated', async ({ page }) => {
     // Don't authenticate, but mock the auth check to fail
-    await page.route('**/api/auth/user', route =>
-      route.fulfill({ status: 401, body: '' })
+    await page.route('**/api/auth/user', (route) => route.fulfill({ status: 401, body: '' }));
+    await page.route('**/api/auth/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: false }),
+      })
     );
-    await page.route('**/api/auth/status', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: false }) })
+    await page.route(`**/api/races/${futureRace.id}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(futureRace),
+      })
     );
-    await page.route(`**/api/races/${futureRace.id}`, route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(futureRace) })
-    );
-    await page.route(`**/api/drivers/active/${futureRace.id}`, route =>
+    await page.route(`**/api/drivers/active/${futureRace.id}`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(drivers) })
     );
 
@@ -282,10 +352,14 @@ test.describe('Making a prediction', () => {
     await setupApiMocks(page);
 
     // Override save route to capture the posted data
-    await page.route(`**/api/predictions/${futureRace.id}`, route => {
+    await page.route(`**/api/predictions/${futureRace.id}`, (route) => {
       if (route.request().method() === 'POST') {
         savedPrediction = JSON.parse(route.request().postData() || '{}');
-        route.fulfill({ status: 200, contentType: 'application/json', body: route.request().postData() || '{}' });
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: route.request().postData() || '{}',
+        });
       } else {
         route.continue();
       }
@@ -338,10 +412,14 @@ test.describe('Modifying a prediction', () => {
     await setupApiMocks(page, { existingPrediction });
 
     // Override save route to capture the posted data
-    await page.route(`**/api/predictions/${futureRace.id}`, route => {
+    await page.route(`**/api/predictions/${futureRace.id}`, (route) => {
       if (route.request().method() === 'POST') {
         savedPrediction = JSON.parse(route.request().postData() || '{}');
-        route.fulfill({ status: 200, contentType: 'application/json', body: route.request().postData() || '{}' });
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: route.request().postData() || '{}',
+        });
       } else {
         route.continue();
       }
@@ -377,17 +455,29 @@ test.describe('Race started - predictions locked', () => {
     await authenticateUser(page);
 
     // Mock auth
-    await page.route('**/api/auth/user', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(testUser) })
+    await page.route('**/api/auth/user', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(testUser),
+      })
     );
-    await page.route('**/api/auth/status', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) })
+    await page.route('**/api/auth/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: true }),
+      })
     );
     // Mock race that has started
-    await page.route(`**/api/races/${startedRace.id}`, route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(startedRace) })
+    await page.route(`**/api/races/${startedRace.id}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(startedRace),
+      })
     );
-    await page.route(`**/api/drivers/active/${startedRace.id}`, route =>
+    await page.route(`**/api/drivers/active/${startedRace.id}`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(drivers) })
     );
 
@@ -429,15 +519,27 @@ test.describe('Previous race - read-only predictions', () => {
     await authenticateUser(page);
 
     // Mock auth
-    await page.route('**/api/auth/user', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(testUser) })
+    await page.route('**/api/auth/user', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(testUser),
+      })
     );
-    await page.route('**/api/auth/status', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) })
+    await page.route('**/api/auth/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: true }),
+      })
     );
     // Mock completed race
-    await page.route(`**/api/races/${completedRace.id}`, route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(completedRace) })
+    await page.route(`**/api/races/${completedRace.id}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(completedRace),
+      })
     );
 
     await page.goto(`/races/${completedRace.id}/predict`);
@@ -459,23 +561,39 @@ test.describe('Previous race - read-only predictions', () => {
     await authenticateUser(page);
 
     // Mock auth
-    await page.route('**/api/auth/user', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(testUser) })
+    await page.route('**/api/auth/user', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(testUser),
+      })
     );
-    await page.route('**/api/auth/status', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) })
+    await page.route('**/api/auth/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: true }),
+      })
     );
     // Mock completed race and results
-    await page.route(`**/api/races/${completedRace.id}`, route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(completedRace) })
+    await page.route(`**/api/races/${completedRace.id}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(completedRace),
+      })
     );
-    await page.route(`**/api/predictions/race/${completedRace.id}/results`, route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(raceResults) })
+    await page.route(`**/api/predictions/race/${completedRace.id}/results`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(raceResults),
+      })
     );
-    await page.route(`**/api/drivers/active/${completedRace.id}`, route =>
+    await page.route(`**/api/drivers/active/${completedRace.id}`, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(drivers) })
     );
-    await page.route('**/api/predictions/leaderboard*', route =>
+    await page.route('**/api/predictions/leaderboard*', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
     );
 
@@ -499,7 +617,7 @@ test.describe('Error handling - network and server errors', () => {
     await setupApiMocks(page);
 
     // Override save route to simulate network failure
-    await page.route(`**/api/predictions/${futureRace.id}`, route => {
+    await page.route(`**/api/predictions/${futureRace.id}`, (route) => {
       if (route.request().method() === 'POST') {
         route.abort('connectionrefused');
       } else {
@@ -528,7 +646,7 @@ test.describe('Error handling - network and server errors', () => {
     await setupApiMocks(page);
 
     // Override save route to simulate server error
-    await page.route(`**/api/predictions/${futureRace.id}`, route => {
+    await page.route(`**/api/predictions/${futureRace.id}`, (route) => {
       if (route.request().method() === 'POST') {
         route.fulfill({
           status: 500,
@@ -561,7 +679,7 @@ test.describe('Error handling - network and server errors', () => {
     await setupApiMocks(page);
 
     // Override save route to simulate expired token
-    await page.route(`**/api/predictions/${futureRace.id}`, route => {
+    await page.route(`**/api/predictions/${futureRace.id}`, (route) => {
       if (route.request().method() === 'POST') {
         route.fulfill({ status: 401, body: '' });
       } else {
@@ -590,17 +708,25 @@ test.describe('Error handling - invalid race', () => {
   test('should show not found when race ID does not exist', async ({ page }) => {
     await authenticateUser(page);
 
-    await page.route('**/api/auth/user', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(testUser) })
+    await page.route('**/api/auth/user', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(testUser),
+      })
     );
-    await page.route('**/api/auth/status', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ authenticated: true }) })
+    await page.route('**/api/auth/status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ authenticated: true }),
+      })
     );
     // Race not found
-    await page.route('**/api/races/nonexistent-race', route =>
+    await page.route('**/api/races/nonexistent-race', (route) =>
       route.fulfill({ status: 404, body: '' })
     );
-    await page.route('**/api/drivers/active/nonexistent-race', route =>
+    await page.route('**/api/drivers/active/nonexistent-race', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) })
     );
 
@@ -621,10 +747,14 @@ test.describe('Error handling - empty prediction', () => {
     await setupApiMocks(page);
 
     // Override save route to capture the posted data
-    await page.route(`**/api/predictions/${futureRace.id}`, route => {
+    await page.route(`**/api/predictions/${futureRace.id}`, (route) => {
       if (route.request().method() === 'POST') {
         savedPrediction = JSON.parse(route.request().postData() || '{}');
-        route.fulfill({ status: 200, contentType: 'application/json', body: route.request().postData() || '{}' });
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: route.request().postData() || '{}',
+        });
       } else {
         route.continue();
       }

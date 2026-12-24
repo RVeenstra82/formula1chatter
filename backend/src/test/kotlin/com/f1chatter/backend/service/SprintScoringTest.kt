@@ -49,16 +49,29 @@ class SprintScoringTest {
     )
 
     private fun user(id: Long, name: String) = User(
-        id = id, facebookId = "fb$id", name = name, email = "$name@test.com", profilePictureUrl = null
+        id = id,
+        facebookId = "fb$id",
+        name = name,
+        email = "$name@test.com",
+        profilePictureUrl = null
     )
 
+    @Suppress("LongParameterList") // one argument per predicted position
     private fun sprintPrediction(
-        id: Long, user: User, sprint: SprintRace,
-        first: String, second: String, third: String
+        id: Long,
+        user: User,
+        sprint: SprintRace,
+        first: String,
+        second: String,
+        third: String
     ) = SprintPrediction(
-        id = id, user = user, sprintRace = sprint,
-        firstPlaceDriverId = first, secondPlaceDriverId = second,
-        thirdPlaceDriverId = third, score = null
+        id = id,
+        user = user,
+        sprintRace = sprint,
+        firstPlaceDriverId = first,
+        secondPlaceDriverId = second,
+        thirdPlaceDriverId = third,
+        score = null
     )
 
     @BeforeEach
@@ -155,7 +168,7 @@ class SprintScoringTest {
             val u2 = user(2, "Bob")
 
             val p1 = sprintPrediction(1, u1, sprint, "verstappen", "norris", "leclerc") // 9
-            val p2 = sprintPrediction(2, u2, sprint, "verstappen", "wrong", "wrong")    // 5
+            val p2 = sprintPrediction(2, u2, sprint, "verstappen", "wrong", "wrong") // 5
 
             every { sprintRaceRepository.findByIdOrNull(sprintId) } returns sprint
             every { sprintPredictionRepository.findBySprintRaceIdOrderByScoreDesc(sprintId) } returns listOf(p1, p2)

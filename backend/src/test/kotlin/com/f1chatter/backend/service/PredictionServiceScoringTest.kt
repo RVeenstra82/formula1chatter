@@ -9,13 +9,13 @@ import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.repository.UserRepository
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
 import io.mockk.verify
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.data.repository.findByIdOrNull
 import java.time.LocalDate
 import java.time.LocalTime
-import org.springframework.data.repository.findByIdOrNull
-import io.mockk.mockkStatic
 
 class PredictionServiceScoringTest {
     private lateinit var predictionRepository: PredictionRepository
@@ -32,7 +32,7 @@ class PredictionServiceScoringTest {
         userRepository = mockk(relaxed = true)
         driverService = mockk(relaxed = true)
         apiCacheRepository = mockk(relaxed = true)
-        service = PredictionService(predictionRepository, raceRepository, userRepository, driverService, apiCacheRepository)
+        service = PredictionService(predictionRepository, raceRepository, userRepository, apiCacheRepository)
         mockkStatic("org.springframework.data.repository.CrudRepositoryExtensionsKt")
     }
 
@@ -91,11 +91,13 @@ class PredictionServiceScoringTest {
         service.calculateScores(raceId)
 
         // p1 should be 5+3+1+1+1 = 11 ; p2 should be 0+0+0+1+1 = 2
-        verify { predictionRepository.saveAll(match<List<Prediction>> { list ->
-            list.any { it.id == 1L && it.score == 11 } &&
-            list.any { it.id == 2L && it.score == 2 }
-        }) }
+        verify {
+            predictionRepository.saveAll(
+                match<List<Prediction>> { list ->
+                    list.any { it.id == 1L && it.score == 11 } &&
+                        list.any { it.id == 2L && it.score == 2 }
+                }
+            )
+        }
     }
 }
-
-

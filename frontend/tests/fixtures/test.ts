@@ -57,94 +57,103 @@ export const test = base.extend<Fixtures & WorkerOptions>({
   // test declaring only { page } would never install these stubs and would
   // silently fall through to a real backend — the exact failure mode this
   // harness exists to prevent.
-  api: [async ({ page, strictApi, seedDefaultWorld }, use) => {
-    const calls: { method: string; url: string }[] = [];
-    const unmocked: { method: string; url: string }[] = [];
+  api: [
+    async ({ page, strictApi, seedDefaultWorld }, use) => {
+      const calls: { method: string; url: string }[] = [];
+      const unmocked: { method: string; url: string }[] = [];
 
-    // Pin the language so text assertions are deterministic regardless of
-    // whatever a previous run left in localStorage.
-    await page.addInitScript(() => localStorage.setItem('language', 'en'));
+      // Pin the language so text assertions are deterministic regardless of
+      // whatever a previous run left in localStorage.
+      await page.addInitScript(() => localStorage.setItem('language', 'en'));
 
-    // Catch-all first: later routes win in Playwright, so every stub added
-    // below overrides this. Anything still landing here was never stubbed,
-    // which is a hole in the test, not a pass.
-    //
-    // Matched by pathname rather than a '**/api/**' glob, which would also
-    // swallow Vite's own module requests such as /src/api/client.ts.
-    await page.route(url => url.pathname.startsWith('/api/'), route => {
-      const req = route.request();
-      const entry = { method: req.method(), url: req.url() };
-      calls.push(entry);
-      unmocked.push(entry);
-      return route.fulfill({
-        status: 599,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: 'Unmocked endpoint', url: entry.url }),
-      });
-    });
-
-    const record = (route: Route) => {
-      const req = route.request();
-      calls.push({ method: req.method(), url: req.url() });
-    };
-
-    const api: ApiMock = {
-      calls,
-      unmocked,
-      callsTo(substring) {
-        return calls.filter(c => c.url.includes(substring));
-      },
-      async stub(urlGlob, body, status = 200) {
-        await page.route(urlGlob, route => {
-          record(route);
-          return json(route, body, status);
-        });
-      },
-      async stubMethod(method, urlGlob, body, status = 200) {
-        await page.route(urlGlob, route => {
-          if (route.request().method() !== method.toUpperCase()) return route.fallback();
-          record(route);
-          return json(route, body, status);
-        });
-      },
-    };
-
-    if (seedDefaultWorld) {
-      // The handful of endpoints almost every page touches. Individual tests
-      // override whichever of these they actually care about.
-      await api.stub('**/api/auth/user', { error: 'Not authenticated' }, 401);
-      await api.stub('**/api/auth/status', { authenticated: false });
-      await api.stub('**/api/races/current-season', [completedRace, upcomingRace]);
-      await api.stub('**/api/races/upcoming', [upcomingRace]);
-      await api.stub('**/api/races/next', upcomingRace);
-      await api.stub('**/api/races/season-info', { season: upcomingRace.season, isOffSeason: false });
-      await api.stub(`**/api/races/${upcomingRace.id}`, upcomingRace);
-      await api.stub(`**/api/races/${completedRace.id}`, completedRace);
-      await api.stub('**/api/drivers', drivers);
-      await api.stub('**/api/drivers/active/*', drivers);
-      await api.stub('**/api/sprint-races/current-season', [sprintRace]);
-      await api.stub('**/api/sprint-races/upcoming', []);
-      await api.stub('**/api/predictions/leaderboard*', leaderboard);
-      await api.stub(`**/api/predictions/race/${completedRace.id}/results`, raceResults);
-      await api.stub('**/api/stats/overview', statsOverview);
-      await api.stub('**/api/stats/driver-performance', { driverStats: [] });
-      await api.stub('**/api/stats/constructor-performance', { constructorStats: [] });
-      await api.stub('**/api/stats/prediction-accuracy', { accuracyByType: {} });
-      await api.stub('**/api/stats/circuit-difficulty', { circuitStats: [] });
-      await api.stub('**/api/stats/user-comparison', { userStats: [] });
-      await api.stub('**/api/stats/season-progress', { raceProgress: [] });
-    }
-
-    await use(api);
-
-    if (strictApi && unmocked.length > 0) {
-      const list = [...new Set(unmocked.map(u => `${u.method} ${new URL(u.url).pathname}`))];
-      throw new Error(
-        `The page called ${list.length} endpoint(s) that no stub covered:\n  ${list.join('\n  ')}\n` +
-          `Stub them with api.stub(), or set test.use({ strictApi: false }) if that is deliberate.`
+      // Catch-all first: later routes win in Playwright, so every stub added
+      // below overrides this. Anything still landing here was never stubbed,
+      // which is a hole in the test, not a pass.
+      //
+      // Matched by pathname rather than a '**/api/**' glob, which would also
+      // swallow Vite's own module requests such as /src/api/client.ts.
+      await page.route(
+        (url) => url.pathname.startsWith('/api/'),
+        (route) => {
+          const req = route.request();
+          const entry = { method: req.method(), url: req.url() };
+          calls.push(entry);
+          unmocked.push(entry);
+          return route.fulfill({
+            status: 599,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'Unmocked endpoint', url: entry.url }),
+          });
+        }
       );
-    }
-  }, { auto: true }],
+
+      const record = (route: Route) => {
+        const req = route.request();
+        calls.push({ method: req.method(), url: req.url() });
+      };
+
+      const api: ApiMock = {
+        calls,
+        unmocked,
+        callsTo(substring) {
+          return calls.filter((c) => c.url.includes(substring));
+        },
+        async stub(urlGlob, body, status = 200) {
+          await page.route(urlGlob, (route) => {
+            record(route);
+            return json(route, body, status);
+          });
+        },
+        async stubMethod(method, urlGlob, body, status = 200) {
+          await page.route(urlGlob, (route) => {
+            if (route.request().method() !== method.toUpperCase()) return route.fallback();
+            record(route);
+            return json(route, body, status);
+          });
+        },
+      };
+
+      if (seedDefaultWorld) {
+        // The handful of endpoints almost every page touches. Individual tests
+        // override whichever of these they actually care about.
+        await api.stub('**/api/auth/user', { error: 'Not authenticated' }, 401);
+        await api.stub('**/api/auth/status', { authenticated: false });
+        await api.stub('**/api/races/current-season', [completedRace, upcomingRace]);
+        await api.stub('**/api/races/upcoming', [upcomingRace]);
+        await api.stub('**/api/races/next', upcomingRace);
+        await api.stub('**/api/races/season-info', {
+          season: upcomingRace.season,
+          isOffSeason: false,
+        });
+        await api.stub(`**/api/races/${upcomingRace.id}`, upcomingRace);
+        await api.stub(`**/api/races/${completedRace.id}`, completedRace);
+        await api.stub('**/api/drivers', drivers);
+        await api.stub('**/api/drivers/active/*', drivers);
+        await api.stub('**/api/sprint-races/current-season', [sprintRace]);
+        await api.stub('**/api/sprint-races/upcoming', []);
+        await api.stub('**/api/predictions/leaderboard*', leaderboard);
+        await api.stub(`**/api/predictions/race/${completedRace.id}/results`, raceResults);
+        await api.stub('**/api/stats/overview', statsOverview);
+        await api.stub('**/api/stats/driver-performance', { driverStats: [] });
+        await api.stub('**/api/stats/constructor-performance', { constructorStats: [] });
+        await api.stub('**/api/stats/prediction-accuracy', { accuracyByType: {} });
+        await api.stub('**/api/stats/circuit-difficulty', { circuitStats: [] });
+        await api.stub('**/api/stats/user-comparison', { userStats: [] });
+        await api.stub('**/api/stats/season-progress', { raceProgress: [] });
+      }
+
+      await use(api);
+
+      if (strictApi && unmocked.length > 0) {
+        const list = [...new Set(unmocked.map((u) => `${u.method} ${new URL(u.url).pathname}`))];
+        throw new Error(
+          `The page called ${list.length} endpoint(s) that no stub covered:\n  ${list.join('\n  ')}\n` +
+            `Stub them with api.stub(), or set test.use({ strictApi: false }) if that is deliberate.`
+        );
+      }
+    },
+    { auto: true },
+  ],
 
   loginAs: async ({ page, api }, use) => {
     await use(async (user: User, token = 'e2e-test-token') => {

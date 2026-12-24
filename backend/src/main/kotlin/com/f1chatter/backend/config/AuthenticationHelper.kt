@@ -19,20 +19,25 @@ class AuthenticationHelper {
      */
     fun getAuthenticatedUserId(): Long {
         val authentication = SecurityContextHolder.getContext().authentication
-            ?: throw IllegalStateException("Not authenticated")
+            ?: error(NOT_AUTHENTICATED)
 
         val username = when (val principal = authentication.principal) {
             is UserDetails -> {
-                if (principal.username == "anonymousUser") throw IllegalStateException("Not authenticated")
+                check(principal.username != ANONYMOUS_USER) { NOT_AUTHENTICATED }
                 principal.username
             }
             is String -> {
-                if (principal == "anonymousUser") throw IllegalStateException("Not authenticated")
+                check(principal != ANONYMOUS_USER) { NOT_AUTHENTICATED }
                 principal
             }
-            else -> throw IllegalStateException("Not authenticated. Please use a JWT token for API requests.")
+            else -> error("$NOT_AUTHENTICATED. Please use a JWT token for API requests.")
         }
 
-        return username.toLongOrNull() ?: throw IllegalStateException("Invalid user ID in token")
+        return username.toLongOrNull() ?: error("Invalid user ID in token")
+    }
+
+    private companion object {
+        const val NOT_AUTHENTICATED = "Not authenticated"
+        const val ANONYMOUS_USER = "anonymousUser"
     }
 }

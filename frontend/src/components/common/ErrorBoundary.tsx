@@ -30,16 +30,11 @@ class ErrorBoundary extends React.Component<Props, State> {
       return (
         <div className="min-h-screen bg-f1-bg flex items-center justify-center">
           <div className="text-center max-w-md mx-auto p-8">
-            <h1 className="text-2xl font-bold text-white mb-4">
-              Er is iets misgegaan
-            </h1>
+            <h1 className="text-2xl font-bold text-white mb-4">Er is iets misgegaan</h1>
             <p className="text-slate-400 mb-6">
               Er is een onverwachte fout opgetreden. Probeer de pagina opnieuw te laden.
             </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="btn btn-primary"
-            >
+            <button onClick={() => window.location.reload()} className="btn btn-primary">
               Pagina herladen
             </button>
           </div>

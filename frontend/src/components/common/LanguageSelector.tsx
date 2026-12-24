@@ -15,7 +15,9 @@ const LanguageSelector: React.FC = () => {
         <button
           onClick={() => handleLanguageChange('en')}
           className={`px-2 py-1 text-sm rounded ${
-            language === 'en' ? 'bg-f1-red text-white' : 'bg-f1-surface-elevated text-slate-400 border border-f1-border hover:border-f1-red'
+            language === 'en'
+              ? 'bg-f1-red text-white'
+              : 'bg-f1-surface-elevated text-slate-400 border border-f1-border hover:border-f1-red'
           }`}
         >
           EN
@@ -23,7 +25,9 @@ const LanguageSelector: React.FC = () => {
         <button
           onClick={() => handleLanguageChange('nl')}
           className={`px-2 py-1 text-sm rounded ${
-            language === 'nl' ? 'bg-f1-red text-white' : 'bg-f1-surface-elevated text-slate-400 border border-f1-border hover:border-f1-red'
+            language === 'nl'
+              ? 'bg-f1-red text-white'
+              : 'bg-f1-surface-elevated text-slate-400 border border-f1-border hover:border-f1-red'
           }`}
         >
           NL

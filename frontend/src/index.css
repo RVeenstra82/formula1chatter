@@ -3,7 +3,17 @@
 @tailwind utilities;
 
 :root {
-  font-family: 'Barlow Condensed', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family:
+    'Barlow Condensed',
+    'Inter',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -32,7 +42,17 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background: linear-gradient(135deg, #0a0a0f 0%, #12121c 100%);
-  font-family: 'Barlow Condensed', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family:
+    'Barlow Condensed',
+    'Inter',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
   scrollbar-width: thin;
   scrollbar-color: rgba(225, 6, 0, 0.3) var(--f1-surface);
 }
@@ -56,12 +76,16 @@ body::-webkit-scrollbar-thumb:hover {
 
 /* Touch-friendly improvements */
 @media (max-width: 768px) {
-  button, a, [role="button"] {
+  button,
+  a,
+  [role='button'] {
     min-height: 44px;
     min-width: 44px;
   }
 
-  button:active, a:active, [role="button"]:active {
+  button:active,
+  a:active,
+  [role='button']:active {
     transform: scale(0.98);
   }
 }
@@ -108,16 +132,14 @@ body::-webkit-scrollbar-thumb:hover {
     background-color: #0b0b12;
     background-image:
       /* Subtle light sheen — soft highlight for depth without hurting readability */
-      radial-gradient(
-        ellipse 120% 80% at 85% 15%,
-        rgba(255, 255, 255, 0.05),
-        transparent 65%
-      ),
+      radial-gradient(ellipse 120% 80% at 85% 15%, rgba(255, 255, 255, 0.05), transparent 65%),
       /* SVG 2/2 twill weave — finer 10px tile, darker tones for text readability */
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%23060610'/%3E%3Crect x='.1' y='.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='2.6' y='.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='5.1' y='.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='7.6' y='.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='.1' y='2.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='2.6' y='2.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='5.1' y='2.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='7.6' y='2.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='.1' y='5.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='2.6' y='5.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='5.1' y='5.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='7.6' y='5.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='.1' y='7.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='2.6' y='7.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='5.1' y='7.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='7.6' y='7.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3C/svg%3E");
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%23060610'/%3E%3Crect x='.1' y='.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='2.6' y='.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='5.1' y='.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='7.6' y='.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='.1' y='2.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='2.6' y='2.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='5.1' y='2.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='7.6' y='2.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='.1' y='5.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='2.6' y='5.1' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='5.1' y='5.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='7.6' y='5.1' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='.1' y='7.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3Crect x='2.6' y='7.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='5.1' y='7.6' width='2.3' height='2.3' fill='%230e0e18'/%3E%3Crect x='7.6' y='7.6' width='2.3' height='2.3' fill='%231a1a28'/%3E%3C/svg%3E");
     border: 1px solid rgba(225, 6, 0, 0.15);
     border-top: 2px solid rgba(225, 6, 0, 0.4);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 15px rgba(0, 0, 0, 0.4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      0 0 15px rgba(0, 0, 0, 0.4);
   }
 
   /* --- Inputs --- */
@@ -140,22 +162,35 @@ body::-webkit-scrollbar-thumb:hover {
     /* pt-8 leaves room for the winner's trophy, which sits above the card. */
     @apply flex items-end justify-center gap-2 sm:gap-4 mt-4 mb-8 pt-8 h-72 sm:h-96;
     /* Asphalt behind the steps, with a soft spotlight on the winner. */
-    background:
-      radial-gradient(ellipse 60% 70% at 50% 100%, rgba(251, 191, 36, 0.10), transparent 70%);
+    background: radial-gradient(
+      ellipse 60% 70% at 50% 100%,
+      rgba(251, 191, 36, 0.1),
+      transparent 70%
+    );
   }
 
   .podium-initials {
     @apply flex items-center justify-center font-bold text-white;
-    background: linear-gradient(145deg, theme('colors.f1-surface-elevated'), theme('colors.f1-border'));
+    background: linear-gradient(
+      145deg,
+      theme('colors.f1-surface-elevated'),
+      theme('colors.f1-border')
+    );
   }
 
   .podium-place {
     @apply flex flex-col items-center justify-end;
   }
 
-  .podium-1st { @apply h-full; }
-  .podium-2nd { @apply h-[85%]; }
-  .podium-3rd { @apply h-[72%]; }
+  .podium-1st {
+    @apply h-full;
+  }
+  .podium-2nd {
+    @apply h-[85%];
+  }
+  .podium-3rd {
+    @apply h-[72%];
+  }
 
   .podium-card {
     @apply flex flex-col items-center text-center mb-3 px-2 shrink-0;
@@ -163,9 +198,15 @@ body::-webkit-scrollbar-thumb:hover {
   }
 
   /* Reveal bronze first, then silver, then the winner. */
-  .podium-3rd .podium-card { animation-delay: 0.05s; }
-  .podium-2nd .podium-card { animation-delay: 0.2s; }
-  .podium-1st .podium-card { animation-delay: 0.35s; }
+  .podium-3rd .podium-card {
+    animation-delay: 0.05s;
+  }
+  .podium-2nd .podium-card {
+    animation-delay: 0.2s;
+  }
+  .podium-1st .podium-card {
+    animation-delay: 0.35s;
+  }
 
   .podium-crown {
     @apply text-2xl sm:text-3xl mb-1 leading-none;
@@ -197,9 +238,15 @@ body::-webkit-scrollbar-thumb:hover {
     @apply ml-1 text-xs font-medium uppercase tracking-f1 opacity-70;
   }
 
-  .podium-1st .podium-score { @apply text-podium-gold text-lg sm:text-xl; }
-  .podium-2nd .podium-score { @apply text-podium-silver text-base; }
-  .podium-3rd .podium-score { @apply text-podium-bronze text-base; }
+  .podium-1st .podium-score {
+    @apply text-podium-gold text-lg sm:text-xl;
+  }
+  .podium-2nd .podium-score {
+    @apply text-podium-silver text-base;
+  }
+  .podium-3rd .podium-score {
+    @apply text-podium-bronze text-base;
+  }
 
   .podium-stand {
     /* shrink-0: the winner's card is the tallest, and without this the flex
@@ -212,11 +259,7 @@ body::-webkit-scrollbar-thumb:hover {
   .podium-stand::after {
     content: '';
     @apply absolute inset-0 pointer-events-none;
-    background: repeating-linear-gradient(
-      135deg,
-      rgba(0, 0, 0, 0.14) 0 6px,
-      transparent 6px 14px
-    );
+    background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.14) 0 6px, transparent 6px 14px);
   }
 
   .podium-stand-number {
@@ -245,18 +288,38 @@ body::-webkit-scrollbar-thumb:hover {
   }
 
   @keyframes podium-rise {
-    from { opacity: 0; transform: translateY(14px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   @keyframes podium-grow {
-    from { transform: scaleY(0.4); transform-origin: bottom; opacity: 0.4; }
-    to   { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+    from {
+      transform: scaleY(0.4);
+      transform-origin: bottom;
+      opacity: 0.4;
+    }
+    to {
+      transform: scaleY(1);
+      transform-origin: bottom;
+      opacity: 1;
+    }
   }
 
   @keyframes podium-crown-pop {
-    from { opacity: 0; transform: scale(0.4) rotate(-12deg); }
-    to   { opacity: 1; transform: scale(1) rotate(0deg); }
+    from {
+      opacity: 0;
+      transform: scale(0.4) rotate(-12deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
   }
 
   /* Respect a reduced-motion preference: show the final state immediately. */
@@ -353,11 +416,7 @@ input:-webkit-autofill:focus {
   background-color: #0d0d14;
   background-image:
     /* Light sheen — directional highlight across the surface */
-    radial-gradient(
-      ellipse 130% 90% at 80% 15%,
-      rgba(255, 255, 255, 0.07),
-      transparent 65%
-    ),
+    radial-gradient(ellipse 130% 90% at 80% 15%, rgba(255, 255, 255, 0.07), transparent 65%),
     /* SVG 2/2 twill weave tile */
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%23060610'/%3E%3Crect x='.2' y='.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='4.2' y='.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='8.2' y='.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='12.2' y='.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='.2' y='4.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='4.2' y='4.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='8.2' y='4.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='12.2' y='4.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='.2' y='8.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='4.2' y='8.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='8.2' y='8.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='12.2' y='8.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='.2' y='12.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3Crect x='4.2' y='12.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='8.2' y='12.2' width='3.6' height='3.6' rx='.3' fill='%23101018'/%3E%3Crect x='12.2' y='12.2' width='3.6' height='3.6' rx='.3' fill='%2322222f'/%3E%3C/svg%3E");
 }
@@ -410,7 +469,9 @@ input:-webkit-autofill:focus {
 .onboarding-highlight {
   position: relative;
   z-index: 45;
-  box-shadow: 0 0 0 4px rgba(225, 6, 0, 0.3), 0 0 20px rgba(225, 6, 0, 0.5);
+  box-shadow:
+    0 0 0 4px rgba(225, 6, 0, 0.3),
+    0 0 20px rgba(225, 6, 0, 0.5);
   border-radius: 8px;
   animation: onboarding-pulse 2s infinite;
 }
@@ -425,11 +486,16 @@ input:-webkit-autofill:focus {
 }
 
 @keyframes onboarding-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 4px rgba(225, 6, 0, 0.3), 0 0 20px rgba(225, 6, 0, 0.5);
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 4px rgba(225, 6, 0, 0.3),
+      0 0 20px rgba(225, 6, 0, 0.5);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(225, 6, 0, 0.4), 0 0 30px rgba(225, 6, 0, 0.7);
+    box-shadow:
+      0 0 0 6px rgba(225, 6, 0, 0.4),
+      0 0 30px rgba(225, 6, 0, 0.7);
   }
 }
 

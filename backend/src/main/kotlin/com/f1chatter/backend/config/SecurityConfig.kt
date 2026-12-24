@@ -23,7 +23,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 class SecurityConfig(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
     @param:org.springframework.beans.factory.annotation.Value("\${app.frontend-url}") private val frontendUrl: String,
-    @param:org.springframework.beans.factory.annotation.Value("\${app.cors.allowed-origins}") private val allowedOrigins: List<String>
+    @param:org.springframework.beans.factory.annotation.Value(
+        "\${app.cors.allowed-origins}"
+    ) private val allowedOrigins: List<String>
 ) {
 
     @Bean
@@ -59,7 +61,7 @@ class SecurityConfig(
             .logout { logout ->
                 logout
                     .logoutUrl("/logout")
-                    .logoutSuccessUrl("${frontendUrl}/")
+                    .logoutSuccessUrl("$frontendUrl/")
                     .invalidateHttpSession(true)
                     .deleteCookies("JSESSIONID")
                     .permitAll()
@@ -76,7 +78,11 @@ class SecurityConfig(
      * Returns 401 with JSON body for unauthenticated API requests
      * instead of redirecting to the OAuth2 login page.
      */
-    private fun apiAuthenticationEntryPoint() = AuthenticationEntryPoint { _: HttpServletRequest, response: HttpServletResponse, _ ->
+    private fun apiAuthenticationEntryPoint() = AuthenticationEntryPoint {
+            _: HttpServletRequest,
+            response: HttpServletResponse,
+            _,
+        ->
         response.status = HttpServletResponse.SC_UNAUTHORIZED
         response.contentType = MediaType.APPLICATION_JSON_VALUE
         response.writer.write("""{"error":"Not authenticated. Please use a JWT token for API requests."}""")

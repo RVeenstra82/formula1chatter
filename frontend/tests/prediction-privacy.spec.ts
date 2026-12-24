@@ -45,7 +45,7 @@ test.describe('Prediction privacy', () => {
     );
 
     const crashes: string[] = [];
-    page.on('pageerror', e => crashes.push(e.message));
+    page.on('pageerror', (e) => crashes.push(e.message));
 
     await page.goto(`/races/${startedRace.id}/results`);
     await page.waitForLoadState('networkidle');
@@ -67,7 +67,11 @@ test.describe('Prediction privacy', () => {
     }
   });
 
-  test('the prediction page only ever asks for your own prediction', async ({ page, api, loginAs }) => {
+  test('the prediction page only ever asks for your own prediction', async ({
+    page,
+    api,
+    loginAs,
+  }) => {
     await loginAs(testUser);
     await api.stub(`**/api/predictions/user/*/race/${upcomingRace.id}`, fullPrediction);
 

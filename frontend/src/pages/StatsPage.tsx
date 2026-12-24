@@ -8,9 +8,23 @@ import { api } from '../api/client';
 import type { Race } from '../api/client';
 import { getSeasonState } from '../utils/timeUtils';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  LineChart, Line, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar,
-  AreaChart, Area
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+  AreaChart,
+  Area,
 } from 'recharts';
 
 const chartTheme = {
@@ -24,7 +38,12 @@ const chartTheme = {
 };
 
 const tooltipStyle = {
-  contentStyle: { backgroundColor: '#1e1e2e', border: `1px solid ${chartTheme.grid}`, borderRadius: '8px', color: '#ffffff' },
+  contentStyle: {
+    backgroundColor: '#1e1e2e',
+    border: `1px solid ${chartTheme.grid}`,
+    borderRadius: '8px',
+    color: '#ffffff',
+  },
   labelStyle: { color: '#ffffff' },
 };
 
@@ -38,7 +57,15 @@ const StatsPage: React.FC = () => {
   // URL synchronization
   useEffect(() => {
     if (tab && tab !== activeTab) {
-      const validTabs = ['overview', 'drivers', 'constructors', 'accuracy', 'circuits', 'users', 'progress'];
+      const validTabs = [
+        'overview',
+        'drivers',
+        'constructors',
+        'accuracy',
+        'circuits',
+        'users',
+        'progress',
+      ];
       if (validTabs.includes(tab)) {
         setActiveTab(tab);
       } else {
@@ -182,14 +209,22 @@ const StatsPage: React.FC = () => {
 
       {overview?.mostPredictedDriver && overview.totalPredictions > 0 && (
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.mostPredictedDriver')}</h3>
+          <h3 className="text-lg font-semibold mb-4 text-white">
+            {t('stats.mostPredictedDriver')}
+          </h3>
           <div className="flex items-center space-x-4">
             <div className="w-16 h-16 bg-f1-surface-elevated rounded-full flex items-center justify-center">
-              <span className="text-2xl font-bold text-white">{overview.mostPredictedDriver.driverCode}</span>
+              <span className="text-2xl font-bold text-white">
+                {overview.mostPredictedDriver.driverCode}
+              </span>
             </div>
             <div>
-              <p className="text-xl font-semibold text-white">{overview.mostPredictedDriver.driverName}</p>
-              <p className="text-slate-400">{t('stats.driverCode')}: {overview.mostPredictedDriver.driverCode}</p>
+              <p className="text-xl font-semibold text-white">
+                {overview.mostPredictedDriver.driverName}
+              </p>
+              <p className="text-slate-400">
+                {t('stats.driverCode')}: {overview.mostPredictedDriver.driverCode}
+              </p>
             </div>
           </div>
         </div>
@@ -214,7 +249,10 @@ const StatsPage: React.FC = () => {
             <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
             <XAxis dataKey="driverCode" stroke={chartTheme.axis} />
             <YAxis stroke={chartTheme.axis} />
-            <Tooltip {...tooltipStyle} formatter={(value) => [`${value}%`, t('stats.successRate')]} />
+            <Tooltip
+              {...tooltipStyle}
+              formatter={(value) => [`${value}%`, t('stats.successRate')]}
+            />
             <Bar dataKey="successRate" fill={chartTheme.red} />
           </BarChart>
         </ResponsiveContainer>
@@ -235,7 +273,9 @@ const StatsPage: React.FC = () => {
         </div>
 
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.totalPredictionsPerDriver')}</h3>
+          <h3 className="text-lg font-semibold mb-4 text-white">
+            {t('stats.totalPredictionsPerDriver')}
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={driverStats?.driverStats?.slice(0, 8) || []}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
@@ -251,27 +291,37 @@ const StatsPage: React.FC = () => {
   );
 
   const renderPredictionAccuracy = () => {
-    const accuracyData = predictionAccuracy?.accuracyByType ?
-      Object.entries(predictionAccuracy.accuracyByType).map(([type, data]) => {
-        const typed = data as { accuracy: number; correctPredictions: number; totalPredictions: number };
-        return {
-          type: t(`stats.${type}`),
-          accuracy: typed.accuracy,
-          correct: typed.correctPredictions,
-          total: typed.totalPredictions
-        };
-      }) : [];
+    const accuracyData = predictionAccuracy?.accuracyByType
+      ? Object.entries(predictionAccuracy.accuracyByType).map(([type, data]) => {
+          const typed = data as {
+            accuracy: number;
+            correctPredictions: number;
+            totalPredictions: number;
+          };
+          return {
+            type: t(`stats.${type}`),
+            accuracy: typed.accuracy,
+            correct: typed.correctPredictions,
+            total: typed.totalPredictions,
+          };
+        })
+      : [];
 
     return (
       <div className="space-y-6">
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.predictionAccuracyByType')}</h3>
+          <h3 className="text-lg font-semibold mb-4 text-white">
+            {t('stats.predictionAccuracyByType')}
+          </h3>
           <ResponsiveContainer width="100%" height={400}>
             <BarChart data={accuracyData}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
               <XAxis dataKey="type" stroke={chartTheme.axis} />
               <YAxis stroke={chartTheme.axis} />
-              <Tooltip {...tooltipStyle} formatter={(value) => [`${value}%`, t('stats.accuracy')]} />
+              <Tooltip
+                {...tooltipStyle}
+                formatter={(value) => [`${value}%`, t('stats.accuracy')]}
+              />
               <Bar dataKey="accuracy" fill={chartTheme.red} />
             </BarChart>
           </ResponsiveContainer>
@@ -284,7 +334,13 @@ const StatsPage: React.FC = () => {
               <PolarGrid stroke={chartTheme.grid} />
               <PolarAngleAxis dataKey="type" stroke={chartTheme.axisLight} />
               <PolarRadiusAxis angle={90} domain={[0, 100]} stroke={chartTheme.axis} />
-              <Radar name={t('stats.accuracy')} dataKey="accuracy" stroke={chartTheme.red} fill={chartTheme.red} fillOpacity={0.3} />
+              <Radar
+                name={t('stats.accuracy')}
+                dataKey="accuracy"
+                stroke={chartTheme.red}
+                fill={chartTheme.red}
+                fillOpacity={0.3}
+              />
             </RadarChart>
           </ResponsiveContainer>
         </div>
@@ -295,13 +351,24 @@ const StatsPage: React.FC = () => {
   const renderCircuitDifficulty = () => (
     <div className="space-y-6">
       <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.circuitDifficultyLowerAccuracy')}</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          {t('stats.circuitDifficultyLowerAccuracy')}
+        </h3>
         <ResponsiveContainer width="100%" height={400}>
           <BarChart data={circuitStats?.circuitStats || []}>
             <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-            <XAxis dataKey="circuitName" angle={-45} textAnchor="end" height={100} stroke={chartTheme.axis} />
+            <XAxis
+              dataKey="circuitName"
+              angle={-45}
+              textAnchor="end"
+              height={100}
+              stroke={chartTheme.axis}
+            />
             <YAxis stroke={chartTheme.axis} />
-            <Tooltip {...tooltipStyle} formatter={(value) => [`${value}%`, t('stats.difficulty')]} />
+            <Tooltip
+              {...tooltipStyle}
+              formatter={(value) => [`${value}%`, t('stats.difficulty')]}
+            />
             <Bar dataKey="difficulty" fill={chartTheme.orange} />
           </BarChart>
         </ResponsiveContainer>
@@ -313,20 +380,37 @@ const StatsPage: React.FC = () => {
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={circuitStats?.circuitStats?.slice(0, 8) || []}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-              <XAxis dataKey="circuitName" angle={-45} textAnchor="end" height={100} stroke={chartTheme.axis} />
+              <XAxis
+                dataKey="circuitName"
+                angle={-45}
+                textAnchor="end"
+                height={100}
+                stroke={chartTheme.axis}
+              />
               <YAxis stroke={chartTheme.axis} />
-              <Tooltip {...tooltipStyle} formatter={(value) => [`${value}%`, t('stats.accuracy')]} />
+              <Tooltip
+                {...tooltipStyle}
+                formatter={(value) => [`${value}%`, t('stats.accuracy')]}
+              />
               <Bar dataKey="accuracy" fill={chartTheme.green} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.predictionsPerCircuit')}</h3>
+          <h3 className="text-lg font-semibold mb-4 text-white">
+            {t('stats.predictionsPerCircuit')}
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={circuitStats?.circuitStats?.slice(0, 8) || []}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
-              <XAxis dataKey="circuitName" angle={-45} textAnchor="end" height={100} stroke={chartTheme.axis} />
+              <XAxis
+                dataKey="circuitName"
+                angle={-45}
+                textAnchor="end"
+                height={100}
+                stroke={chartTheme.axis}
+              />
               <YAxis stroke={chartTheme.axis} />
               <Tooltip {...tooltipStyle} />
               <Bar dataKey="totalPredictions" fill={chartTheme.gold} />
@@ -371,14 +455,19 @@ const StatsPage: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
                 <XAxis dataKey="userName" stroke={chartTheme.axis} />
                 <YAxis stroke={chartTheme.axis} />
-                <Tooltip {...tooltipStyle} formatter={(value) => [`${value}%`, t('stats.accuracy')]} />
+                <Tooltip
+                  {...tooltipStyle}
+                  formatter={(value) => [`${value}%`, t('stats.accuracy')]}
+                />
                 <Bar dataKey="accuracy" fill={chartTheme.green} />
               </BarChart>
             </ResponsiveContainer>
           </div>
 
           <div className="card">
-            <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.averageScorePerUser')}</h3>
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              {t('stats.averageScorePerUser')}
+            </h3>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={userStats?.userStats || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
@@ -397,7 +486,9 @@ const StatsPage: React.FC = () => {
   const renderSeasonProgress = () => (
     <div className="space-y-6">
       <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.seasonProgressAccuracy')}</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          {t('stats.seasonProgressAccuracy')}
+        </h3>
         <ResponsiveContainer width="100%" height={400}>
           <LineChart data={seasonProgress?.raceProgress || []}>
             <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
@@ -411,14 +502,22 @@ const StatsPage: React.FC = () => {
       </div>
 
       <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.averageScoreProgression')}</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          {t('stats.averageScoreProgression')}
+        </h3>
         <ResponsiveContainer width="100%" height={400}>
           <AreaChart data={seasonProgress?.raceProgress || []}>
             <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
             <XAxis dataKey="raceName" stroke={chartTheme.axis} />
             <YAxis stroke={chartTheme.axis} />
             <Tooltip {...tooltipStyle} />
-            <Area type="monotone" dataKey="averageScore" stroke={chartTheme.red} fill={chartTheme.red} fillOpacity={0.2} />
+            <Area
+              type="monotone"
+              dataKey="averageScore"
+              stroke={chartTheme.red}
+              fill={chartTheme.red}
+              fillOpacity={0.2}
+            />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -428,13 +527,18 @@ const StatsPage: React.FC = () => {
   const renderConstructorPerformance = () => (
     <div className="space-y-6">
       <div className="card">
-        <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.constructorSuccessRates')}</h3>
+        <h3 className="text-lg font-semibold mb-4 text-white">
+          {t('stats.constructorSuccessRates')}
+        </h3>
         <ResponsiveContainer width="100%" height={400}>
           <BarChart data={constructorStats?.constructorStats || []}>
             <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
             <XAxis dataKey="constructorName" stroke={chartTheme.axis} />
             <YAxis stroke={chartTheme.axis} />
-            <Tooltip {...tooltipStyle} formatter={(value) => [`${value}%`, t('stats.successRate')]} />
+            <Tooltip
+              {...tooltipStyle}
+              formatter={(value) => [`${value}%`, t('stats.successRate')]}
+            />
             <Bar dataKey="successRate" fill={chartTheme.red} />
           </BarChart>
         </ResponsiveContainer>
@@ -442,7 +546,9 @@ const StatsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.correctPredictionsByConstructor')}</h3>
+          <h3 className="text-lg font-semibold mb-4 text-white">
+            {t('stats.correctPredictionsByConstructor')}
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={constructorStats?.constructorStats || []}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
@@ -455,7 +561,9 @@ const StatsPage: React.FC = () => {
         </div>
 
         <div className="card">
-          <h3 className="text-lg font-semibold mb-4 text-white">{t('stats.totalPredictionsByConstructor')}</h3>
+          <h3 className="text-lg font-semibold mb-4 text-white">
+            {t('stats.totalPredictionsByConstructor')}
+          </h3>
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={constructorStats?.constructorStats || []}>
               <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} />
@@ -503,7 +611,9 @@ const StatsPage: React.FC = () => {
       case 'overview':
         return renderOverview();
       case 'drivers':
-        return driverLoading ? renderLoading(t('stats.loadingDriverStatistics')) : renderDriverPerformance();
+        return driverLoading
+          ? renderLoading(t('stats.loadingDriverStatistics'))
+          : renderDriverPerformance();
       case 'accuracy':
         return accuracyLoading ? renderLoading(t('common.loading')) : renderPredictionAccuracy();
       case 'circuits':
@@ -513,7 +623,9 @@ const StatsPage: React.FC = () => {
       case 'progress':
         return progressLoading ? renderLoading(t('common.loading')) : renderSeasonProgress();
       case 'constructors':
-        return constructorLoading ? renderLoading(t('common.loading')) : renderConstructorPerformance();
+        return constructorLoading
+          ? renderLoading(t('common.loading'))
+          : renderConstructorPerformance();
       default:
         return renderOverview();
     }
@@ -532,7 +644,9 @@ const StatsPage: React.FC = () => {
       <div className="flex justify-center items-center min-h-[60vh]">
         <div className="card max-w-md w-full p-8 text-center">
           <div className="text-5xl mb-4">📊</div>
-          <h1 className="text-2xl font-bold text-white mb-3 uppercase tracking-f1">{t('stats.teaserTitle')}</h1>
+          <h1 className="text-2xl font-bold text-white mb-3 uppercase tracking-f1">
+            {t('stats.teaserTitle')}
+          </h1>
           <p className="text-slate-400 mb-6">{t('stats.teaserDescription')}</p>
           <div className="bg-f1-surface-elevated rounded-lg border border-f1-border p-4 mb-6 text-left">
             <div className="space-y-3">
@@ -550,10 +664,7 @@ const StatsPage: React.FC = () => {
               </div>
             </div>
           </div>
-          <button
-            onClick={login}
-            className="btn btn-primary inline-flex items-center"
-          >
+          <button onClick={login} className="btn btn-primary inline-flex items-center">
             <FacebookIcon className="w-4 h-4 mr-2" />
             {t('predict.loginFacebook')}
           </button>
@@ -583,7 +694,12 @@ const StatsPage: React.FC = () => {
                 navigate(`/stats/${e.target.value}`);
               }}
               className="w-full bg-f1-surface-elevated border border-f1-border rounded-lg px-4 py-3 text-white text-sm font-medium appearance-none cursor-pointer"
-              style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E")`, backgroundPosition: 'right 0.75rem center', backgroundRepeat: 'no-repeat', backgroundSize: '1.25rem' }}
+              style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3E%3C/svg%3E")`,
+                backgroundPosition: 'right 0.75rem center',
+                backgroundRepeat: 'no-repeat',
+                backgroundSize: '1.25rem',
+              }}
             >
               {tabs.map((tabItem) => (
                 <option key={tabItem.id} value={tabItem.id}>

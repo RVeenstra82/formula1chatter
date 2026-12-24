@@ -32,6 +32,8 @@ npm run dev          # starts backend + frontend concurrently
 ./gradlew test --tests "*.PredictionServiceTest.testMethodName"  # single test method
 ./gradlew compileKotlin              # quick compilation check
 ./gradlew jacocoTestReport           # test coverage → build/reports/jacoco/
+./gradlew detektAll                  # static analysis with type resolution
+./gradlew detektFormat               # auto-fix the formatting rules detekt can fix
 ```
 
 ### Frontend (from `frontend/`)
@@ -39,6 +41,8 @@ npm run dev          # starts backend + frontend concurrently
 npm run dev              # Vite dev server on :5173 (proxies /api → :8090)
 npm run build            # tsc + vite build
 npm run lint             # ESLint
+npm run format           # Prettier, rewrite files
+npm run format:check     # Prettier, verify only (what CI runs)
 npx playwright install   # required once, and again after @playwright/test updates
 npx playwright test      # run all E2E tests
 npx playwright test tests/auth.spec.ts              # single test file
@@ -124,6 +128,21 @@ Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, st
 
 - Always ensure ALL tests pass before considering a task complete, including pre-existing test failures. Run the full test suite and fix any failures, not just tests related to the current change.
 - When fixing tests, do NOT create new test classes if existing test classes already cover the same service/component. Add tests to the existing class and follow its patterns.
+
+## Code Quality Gates
+
+Every PR must have all CI jobs green before it can merge. The jobs run in parallel:
+Backend CI → *Build & Test* and *Detekt*; Frontend CI → *Lint*, *Build* and *E2E*.
+
+- **Detekt** (`backend/detekt.yml`) runs with type resolution over main and test sources.
+  `backend/detekt-test.yml` layers a few documented test-only overrides on top. The config
+  only records deviations from detekt's defaults, and **every deviation needs a comment
+  saying why** — otherwise we are just silencing the tool. Prefer fixing the code, or a
+  narrow `@Suppress` with a reason, over loosening a rule project-wide.
+- `./gradlew detektFormat` fixes the mechanical findings (indentation, import order,
+  trailing space). Run it before reaching for a suppression.
+- **Prettier** owns frontend formatting; `eslint-config-prettier` is applied last in
+  `eslint.config.js` so ESLint never fights it. Run `npm run format` after frontend edits.
 
 ## UI & Styling
 

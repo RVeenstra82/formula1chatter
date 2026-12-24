@@ -16,8 +16,8 @@ class RestTemplateConfig {
         val factory = SimpleClientHttpRequestFactory()
 
         // Set timeouts to prevent 504 Gateway Timeout errors
-        factory.setConnectTimeout(10000) // 10 seconds connect timeout
-        factory.setReadTimeout(30000)    // 30 seconds read timeout
+        factory.setConnectTimeout(DEFAULT_CONNECT_TIMEOUT_MS)
+        factory.setReadTimeout(DEFAULT_READ_TIMEOUT_MS)
 
         return RestTemplate(factory)
     }
@@ -38,9 +38,18 @@ class RestTemplateConfig {
                 connection.instanceFollowRedirects = false
             }
         }
-        factory.setConnectTimeout(5000)
-        factory.setReadTimeout(10000)
+        factory.setConnectTimeout(IMAGE_PROXY_CONNECT_TIMEOUT_MS)
+        factory.setReadTimeout(IMAGE_PROXY_READ_TIMEOUT_MS)
 
         return RestTemplate(factory)
+    }
+
+    private companion object {
+        const val DEFAULT_CONNECT_TIMEOUT_MS = 10_000
+        const val DEFAULT_READ_TIMEOUT_MS = 30_000
+
+        // Tighter than the default: an image is small and the caller is waiting.
+        const val IMAGE_PROXY_CONNECT_TIMEOUT_MS = 5_000
+        const val IMAGE_PROXY_READ_TIMEOUT_MS = 10_000
     }
 }

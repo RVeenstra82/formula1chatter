@@ -20,34 +20,38 @@ class DriverService(
     fun getAllDrivers(): List<DriverDto> {
         return driverRepository.findAll().map { mapToDto(it) }
     }
-    
+
     fun getDriverById(id: String): DriverDto {
         val driver = driverRepository.findByIdOrNull(id)
             ?: throw NoSuchElementException("Driver not found with id: $id")
-        
+
         return mapToDto(driver)
     }
 
     fun getActiveDriversForRace(raceId: String): List<DriverDto> {
         val race = raceRepository.findByIdOrNull(raceId)
-            ?: throw NoSuchElementException("Race not found with id: $raceId") 
+            ?: throw NoSuchElementException("Race not found with id: $raceId")
 
         // Only hit OpenF1 on race day or later. For future dates, fall back to DB to keep UI fast.
         val participants = if (!race.date.isAfter(LocalDate.now())) {
             openF1ApiService.fetchActiveDriversForDate(race.date, constructorRepository)
-        } else emptyList()
+        } else {
+            emptyList()
+        }
 
         val driversSource = if (participants.isNotEmpty()) participants else driverRepository.findAll()
 
         // Limit to max 2 per team, consistent ordering for UI
         val perTeamCount = mutableMapOf<String?, Int>()
         val filtered = driversSource
-            .sortedWith(compareBy(
-                { it.constructor?.name ?: "" },
-                { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
-                { it.familyName },
-                { it.givenName }
-            ))
+            .sortedWith(
+                compareBy(
+                    { it.constructor?.name.orEmpty() },
+                    { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
+                    { it.familyName },
+                    { it.givenName }
+                )
+            )
             .filter { driver ->
                 val teamId = driver.constructor?.id
                 val count = perTeamCount.getOrDefault(teamId, 0)
@@ -61,7 +65,7 @@ class DriverService(
 
         return filtered.map { mapToDto(it) }
     }
-    
+
     private fun mapToDto(driver: Driver): DriverDto {
         return DriverDto(
             id = driver.id,
@@ -75,4 +79,4 @@ class DriverService(
             profilePictureUrl = driver.profilePictureUrl
         )
     }
-} 
+}

@@ -20,7 +20,11 @@ test.describe('Logged-out visitors', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(
-      page.locator('main').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+      page
+        .locator('main')
+        .getByRole('button')
+        .filter({ hasText: /login|facebook/i })
+        .first()
     ).toBeVisible();
 
     // The gate is only worth anything if the data behind it stays hidden.
@@ -34,7 +38,11 @@ test.describe('Logged-out visitors', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(
-      page.locator('main').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+      page
+        .locator('main')
+        .getByRole('button')
+        .filter({ hasText: /login|facebook/i })
+        .first()
     ).toBeVisible();
     // No prediction form may be reachable without an account.
     await expect(page.getByRole('button', { name: /save prediction/i })).toHaveCount(0);
@@ -45,7 +53,11 @@ test.describe('Logged-out visitors', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(
-      page.locator('main').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+      page
+        .locator('main')
+        .getByRole('button')
+        .filter({ hasText: /login|facebook/i })
+        .first()
     ).toBeVisible();
     await expect(page.getByText(String(statsOverview.totalPredictions))).toHaveCount(0);
   });
@@ -76,14 +88,21 @@ test.describe('Logged-in users', () => {
 
     expect(await page.evaluate(() => localStorage.getItem('authToken'))).not.toBeNull();
 
-    await page.getByRole('button', { name: /logout|log out|uitloggen/i }).first().click();
+    await page
+      .getByRole('button', { name: /logout|log out|uitloggen/i })
+      .first()
+      .click();
 
     // logout() does a hard window.location redirect, so wait for the new
     // document before touching localStorage or the context is torn down.
     await page.waitForURL('**/');
     await page.waitForLoadState('domcontentloaded');
     await expect(
-      page.locator('nav').getByRole('button').filter({ hasText: /login|facebook/i }).first()
+      page
+        .locator('nav')
+        .getByRole('button')
+        .filter({ hasText: /login|facebook/i })
+        .first()
     ).toBeVisible();
 
     expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull();
@@ -103,7 +122,7 @@ test.describe('OAuth callback handling', () => {
     expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBe('callback-token');
 
     // The token must not linger in the address bar.
-    await expect(page).toHaveURL(url => !url.hash.includes('token'));
+    await expect(page).toHaveURL((url) => !url.hash.includes('token'));
   });
 
   test('still accepts a query-string callback during rollout', async ({ page, api }) => {
@@ -115,7 +134,7 @@ test.describe('OAuth callback handling', () => {
     await page.waitForLoadState('networkidle');
 
     expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBe('legacy-token');
-    await expect(page).toHaveURL(url => !url.search.includes('token'));
+    await expect(page).toHaveURL((url) => !url.search.includes('token'));
   });
 
   test('a malformed user param does not log anyone in', async ({ page }) => {

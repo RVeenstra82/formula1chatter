@@ -18,8 +18,12 @@ class CacheConfig {
         cacheManager.setCaffeine(
             Caffeine.newBuilder()
                 .expireAfterWrite(1, TimeUnit.HOURS)
-                .maximumSize(50)
+                .maximumSize(MAX_CACHED_STATS_ENTRIES)
         )
         return cacheManager
+    }
+
+    private companion object {
+        const val MAX_CACHED_STATS_ENTRIES = 50L
     }
 }

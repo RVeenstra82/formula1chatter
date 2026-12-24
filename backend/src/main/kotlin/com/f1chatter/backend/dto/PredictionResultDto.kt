@@ -8,4 +8,4 @@ data class PredictionResultDto(
     val prediction: PredictionDto,
     val seasonPosition: Int? = null,
     val previousSeasonPosition: Int? = null
-) 
+)

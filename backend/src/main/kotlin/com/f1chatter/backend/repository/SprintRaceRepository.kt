@@ -9,10 +9,10 @@ import java.time.LocalDate
 @Repository
 interface SprintRaceRepository : JpaRepository<SprintRace, String> {
     fun findBySeason(season: Int): List<SprintRace>
-    
+
     @Query("SELECT sr FROM SprintRace sr WHERE sr.season = :season AND sr.round = :round")
     fun findBySeasonAndRound(season: Int, round: Int): SprintRace?
-    
+
     @Query("SELECT sr FROM SprintRace sr WHERE sr.date >= :today ORDER BY sr.date ASC")
     fun findUpcomingSprintRaces(today: LocalDate): List<SprintRace>
 }

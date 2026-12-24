@@ -1,5 +1,6 @@
 package com.f1chatter.backend.controller
 
+import mu.KotlinLogging
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -17,6 +18,7 @@ import java.net.URI
 class ImageProxyController(
     @param:Qualifier("imageProxyRestTemplate") private val restTemplate: RestTemplate
 ) {
+    private val logger = KotlinLogging.logger {}
 
     private val allowedHosts = setOf(
         "www.formula1.com",
@@ -26,43 +28,55 @@ class ImageProxyController(
         "fom-website.azureedge.net"
     )
 
-    /** Refuse anything larger than a plausible driver portrait. */
-    private val maxBytes = 5 * 1024 * 1024
-
     @GetMapping("/proxy")
     fun proxy(@RequestParam("src") src: String): ResponseEntity<ByteArray> {
+        val uri = allowedUriOrNull(src)
+            ?: return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
+
         return try {
-            val uri = URI(src)
-
-            if (uri.scheme?.lowercase() != "https") {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
-            }
-            if (!allowedHosts.contains(uri.host)) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
-            }
-
             val response = restTemplate.getForEntity(uri, ByteArray::class.java)
             val body = response.body
 
-            if (body != null && body.size > maxBytes) {
-                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build()
+            if (body != null && body.size > MAX_BYTES) {
+                ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build()
+            } else {
+                val headers = HttpHeaders()
+                headers.contentType = detectContentType(uri.path)
+                headers.cacheControl = "public, max-age=$CACHE_MAX_AGE_SECONDS"
+                ResponseEntity(body, headers, response.statusCode)
             }
-
-            val headers = HttpHeaders()
-            headers.contentType = detectContentType(uri.path)
-            headers.cacheControl = "public, max-age=86400" // 24h
-            ResponseEntity(body, headers, response.statusCode)
         } catch (e: Exception) {
+            logger.warn { "Image proxy upstream call failed for host ${uri.host}: ${e.message}" }
             ResponseEntity.status(HttpStatus.BAD_GATEWAY).build()
         }
+    }
+
+    /** Only https URLs on the allow-list may be fetched. */
+    private fun allowedUriOrNull(src: String): URI? {
+        val uri = try {
+            URI(src)
+        } catch (e: IllegalArgumentException) {
+            logger.debug { "Rejected unparseable proxy source: ${e.message}" }
+            return null
+        }
+
+        return uri.takeIf { it.scheme?.lowercase() == "https" && it.host in allowedHosts }
     }
 
     private fun detectContentType(path: String): MediaType {
         return when {
             path.endsWith(".png", ignoreCase = true) -> MediaType.IMAGE_PNG
-            path.endsWith(".jpg", ignoreCase = true) || path.endsWith(".jpeg", ignoreCase = true) -> MediaType.IMAGE_JPEG
+            path.endsWith(".jpg", ignoreCase = true) ||
+                path.endsWith(".jpeg", ignoreCase = true) -> MediaType.IMAGE_JPEG
             path.endsWith(".webp", ignoreCase = true) -> MediaType.parseMediaType("image/webp")
             else -> MediaType.IMAGE_JPEG
         }
+    }
+
+    private companion object {
+        /** Refuse anything larger than a plausible driver portrait. */
+        const val MAX_BYTES = 5 * 1024 * 1024
+
+        private const val CACHE_MAX_AGE_SECONDS = 86_400 // 24h
     }
 }

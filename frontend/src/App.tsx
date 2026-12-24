@@ -45,9 +45,13 @@ function NotFoundPage() {
   return (
     <div className="flex flex-col items-center justify-center py-24">
       <div className="text-6xl mb-6">🏁</div>
-      <h1 className="text-2xl font-bold text-white mb-2 uppercase tracking-f1">{t('common.notFound')}</h1>
+      <h1 className="text-2xl font-bold text-white mb-2 uppercase tracking-f1">
+        {t('common.notFound')}
+      </h1>
       <p className="text-slate-400 mb-8">{t('common.pageNotFound')}</p>
-      <a href="/" className="btn btn-primary">{t('common.backToHome')}</a>
+      <a href="/" className="btn btn-primary">
+        {t('common.backToHome')}
+      </a>
     </div>
   );
 }

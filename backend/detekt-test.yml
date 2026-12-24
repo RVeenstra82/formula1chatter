@@ -1,0 +1,53 @@
+# Detekt overrides that apply to src/test only, layered on top of detekt.yml.
+#
+# Test code answers to different rules than production code: fixtures are
+# declarative, and the test framework owns much of the structure. Anything not
+# listed here is held to exactly the same standard as main.
+
+config:
+  validation: true
+
+style:
+  # Kotlin has no `lateinit val`, so an injected field cannot follow this rule's
+  # advice. Fields the test itself assigns are still held to it.
+  VarCouldBeVal:
+    ignoreAnnotated:
+      - 'MockitoBean'
+      - 'MockBean'
+      - 'MockkBean'
+      - 'Mock'
+      - 'Autowired'
+
+  # A @MockitoBean that no test method touches is not dead code: it is what
+  # keeps the bean out of the application context so the slice can start.
+  UnusedPrivateProperty:
+    ignoreAnnotated:
+      - 'MockitoBean'
+      - 'MockBean'
+      - 'MockkBean'
+      - 'Mock'
+      - 'Autowired'
+
+  # MockMvc and the assertion DSLs are designed to be imported wholesale; that
+  # is how every example in their docs reads.
+  WildcardImport:
+    excludeImports:
+      - 'java.util.*'
+      - 'io.mockk.*'
+      - 'org.junit.jupiter.api.Assertions.*'
+      - 'org.mockito.kotlin.*'
+      - 'org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*'
+      - 'org.springframework.test.web.servlet.result.MockMvcResultMatchers.*'
+      - 'org.springframework.test.web.servlet.result.MockMvcResultHandlers.*'
+
+complexity:
+  # A @WebMvcTest slice names every collaborator of the controller under test;
+  # that list is wiring, not a parameter list anyone calls.
+  LongParameterList:
+    ignoreAnnotated:
+      - 'WebMvcTest'
+      - 'SpringBootTest'
+      - 'Service'
+      - 'Component'
+      - 'Configuration'
+      - 'RestController'

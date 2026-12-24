@@ -2,7 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type { Race } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { formatDateLocalized, formatTimeLocalized, calculateTimeRemaining, isLessThanOneHour, hasRaceStarted } from '../../utils/timeUtils';
+import {
+  formatDateLocalized,
+  formatTimeLocalized,
+  calculateTimeRemaining,
+  isLessThanOneHour,
+  hasRaceStarted,
+} from '../../utils/timeUtils';
 
 interface RaceCardProps {
   race: Race;
@@ -46,57 +52,104 @@ const RaceCard: React.FC<RaceCardProps> = ({ race, isNext = false, carbon = isNe
 
   // Build weekend schedule sessions for the timetable
   const timeFormat = language === 'nl' ? 'HH:mm' : 'h:mm a';
-  const weekendSessions: { label: string; date?: string; time?: string; highlight?: boolean }[] = [];
+  const weekendSessions: { label: string; date?: string; time?: string; highlight?: boolean }[] =
+    [];
 
   if (isNext) {
     if (race.isSprintWeekend) {
       // Sprint weekends: FP1, SQ, Sprint, Quali, Race
       if (race.practice1Date && race.practice1Time)
-        weekendSessions.push({ label: t('race.practice1'), date: race.practice1Date, time: race.practice1Time });
+        weekendSessions.push({
+          label: t('race.practice1'),
+          date: race.practice1Date,
+          time: race.practice1Time,
+        });
       if (race.sprintQualifyingDate && race.sprintQualifyingTime)
-        weekendSessions.push({ label: t('races.sprintQualifying'), date: race.sprintQualifyingDate, time: race.sprintQualifyingTime });
+        weekendSessions.push({
+          label: t('races.sprintQualifying'),
+          date: race.sprintQualifyingDate,
+          time: race.sprintQualifyingTime,
+        });
       if (race.sprintDate && race.sprintTime)
-        weekendSessions.push({ label: t('races.sprint'), date: race.sprintDate, time: race.sprintTime });
+        weekendSessions.push({
+          label: t('races.sprint'),
+          date: race.sprintDate,
+          time: race.sprintTime,
+        });
       if (race.qualifyingDate && race.qualifyingTime)
-        weekendSessions.push({ label: t('race.qualifying'), date: race.qualifyingDate, time: race.qualifyingTime });
+        weekendSessions.push({
+          label: t('race.qualifying'),
+          date: race.qualifyingDate,
+          time: race.qualifyingTime,
+        });
     } else {
       // Standard weekends: FP1, FP2, FP3, Quali, Race
       if (race.practice1Date && race.practice1Time)
-        weekendSessions.push({ label: t('race.practice1'), date: race.practice1Date, time: race.practice1Time });
+        weekendSessions.push({
+          label: t('race.practice1'),
+          date: race.practice1Date,
+          time: race.practice1Time,
+        });
       if (race.practice2Date && race.practice2Time)
-        weekendSessions.push({ label: t('race.practice2'), date: race.practice2Date, time: race.practice2Time });
+        weekendSessions.push({
+          label: t('race.practice2'),
+          date: race.practice2Date,
+          time: race.practice2Time,
+        });
       if (race.practice3Date && race.practice3Time)
-        weekendSessions.push({ label: t('race.practice3'), date: race.practice3Date, time: race.practice3Time });
+        weekendSessions.push({
+          label: t('race.practice3'),
+          date: race.practice3Date,
+          time: race.practice3Time,
+        });
       if (race.qualifyingDate && race.qualifyingTime)
-        weekendSessions.push({ label: t('race.qualifying'), date: race.qualifyingDate, time: race.qualifyingTime });
+        weekendSessions.push({
+          label: t('race.qualifying'),
+          date: race.qualifyingDate,
+          time: race.qualifyingTime,
+        });
     }
     // Always add the race itself
-    weekendSessions.push({ label: t('races.race'), date: race.date, time: race.time, highlight: true });
+    weekendSessions.push({
+      label: t('races.race'),
+      date: race.date,
+      time: race.time,
+      highlight: true,
+    });
   }
 
   return (
-    <div className={`${carbon ? 'card-carbon' : 'card'} transition-all duration-300 hover:border-slate-500`}>
+    <div
+      className={`${carbon ? 'card-carbon' : 'card'} transition-all duration-300 hover:border-slate-500`}
+    >
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
         <div className="flex-1">
           <h3 className="text-lg sm:text-xl font-bold text-white">{race.raceName}</h3>
           <p className="text-slate-400 text-sm sm:text-base">{race.circuitName}</p>
-          <p className="text-slate-400 text-xs sm:text-sm">{race.locality}, {race.country}</p>
+          <p className="text-slate-400 text-xs sm:text-sm">
+            {race.locality}, {race.country}
+          </p>
 
           <div className="mt-3">
             <p className="text-slate-300 text-sm sm:text-base">
               <span className="font-semibold text-white">{t('races.date')}:</span> {formattedDate}
             </p>
             <p className="text-slate-300 text-sm sm:text-base">
-              <span className="font-semibold text-white">{t('races.time')}:</span> {formattedTime} <span className="text-xs text-slate-500">({t('races.localTime')})</span>
+              <span className="font-semibold text-white">{t('races.time')}:</span> {formattedTime}{' '}
+              <span className="text-xs text-slate-500">({t('races.localTime')})</span>
             </p>
 
             {showCountdown && timeRemaining && (
-              <div className={`mt-2 p-2 rounded border text-xs sm:text-sm ${
-                isLessThanOneHour(race.date, race.time)
-                  ? 'bg-red-950/50 border-red-500/50 text-red-400'
-                  : 'bg-blue-950/50 border-blue-500/50 text-blue-400'
-              }`}>
-                <p className="font-semibold">{t('races.timeRemaining')}: {timeRemaining}</p>
+              <div
+                className={`mt-2 p-2 rounded border text-xs sm:text-sm ${
+                  isLessThanOneHour(race.date, race.time)
+                    ? 'bg-red-950/50 border-red-500/50 text-red-400'
+                    : 'bg-blue-950/50 border-blue-500/50 text-blue-400'
+                }`}
+              >
+                <p className="font-semibold">
+                  {t('races.timeRemaining')}: {timeRemaining}
+                </p>
                 <p className="text-xs mt-1 opacity-80">{t('races.saveBeforeStart')}</p>
               </div>
             )}
@@ -110,24 +163,16 @@ const RaceCard: React.FC<RaceCardProps> = ({ race, isNext = false, carbon = isNe
 
           {race.isSprintWeekend && (
             <div className="mt-2">
-              <span className="badge-green">
-                {t('races.sprintWeekend')}
-              </span>
+              <span className="badge-green">{t('races.sprintWeekend')}</span>
             </div>
           )}
 
           {race.completed ? (
-            <span className="badge-green mt-2">
-              {t('races.completed')}
-            </span>
+            <span className="badge-green mt-2">{t('races.completed')}</span>
           ) : hasStarted ? (
-            <span className="badge-yellow mt-2">
-              {t('races.inProgress')}
-            </span>
+            <span className="badge-yellow mt-2">{t('races.inProgress')}</span>
           ) : (
-            <span className="badge-blue mt-2">
-              {t('races.upcoming')}
-            </span>
+            <span className="badge-blue mt-2">{t('races.upcoming')}</span>
           )}
         </div>
       </div>
@@ -148,7 +193,9 @@ const RaceCard: React.FC<RaceCardProps> = ({ race, isNext = false, carbon = isNe
                     : 'bg-f1-surface-elevated'
                 }`}
               >
-                <p className={`text-xs font-semibold mb-0.5 ${session.highlight ? 'text-red-400' : 'text-slate-400'}`}>
+                <p
+                  className={`text-xs font-semibold mb-0.5 ${session.highlight ? 'text-red-400' : 'text-slate-400'}`}
+                >
                   {session.label}
                 </p>
                 {session.date && (
@@ -157,7 +204,9 @@ const RaceCard: React.FC<RaceCardProps> = ({ race, isNext = false, carbon = isNe
                   </p>
                 )}
                 {session.time && (
-                  <p className={`text-sm font-medium ${session.highlight ? 'text-white' : 'text-slate-200'}`}>
+                  <p
+                    className={`text-sm font-medium ${session.highlight ? 'text-white' : 'text-slate-200'}`}
+                  >
                     {formatTimeLocalized(session.time, timeFormat, language)}
                   </p>
                 )}

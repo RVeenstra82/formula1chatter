@@ -13,11 +13,11 @@ data class SprintRaceDto(
     val locality: String,
     val date: LocalDate,
     val time: LocalTime,
-    
+
     // Sprint qualifying
     val sprintQualifyingDate: LocalDate?,
     val sprintQualifyingTime: LocalTime?,
-    
+
     // Sprint race results
     val firstPlaceDriverId: String?,
     val secondPlaceDriverId: String?,

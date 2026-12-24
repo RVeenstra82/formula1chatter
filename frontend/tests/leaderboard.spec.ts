@@ -35,10 +35,13 @@ test.describe('Season leaderboard', () => {
     await page.waitForLoadState('networkidle');
 
     const names = await page.getByRole('table').locator('tbody tr td:nth-child(2)').allInnerTexts();
-    expect(names.map(n => n.trim())).toEqual(leaderboardTableRows.map(e => e.userName));
+    expect(names.map((n) => n.trim())).toEqual(leaderboardTableRows.map((e) => e.userName));
   });
 
-  test('a field of three or fewer shows a message instead of an empty table', async ({ page, api }) => {
+  test('a field of three or fewer shows a message instead of an empty table', async ({
+    page,
+    api,
+  }) => {
     await api.stub('**/api/predictions/leaderboard*', leaderboard.slice(0, 3));
 
     await page.goto('/leaderboard');
@@ -52,7 +55,7 @@ test.describe('Season leaderboard', () => {
     await api.stub('**/api/predictions/leaderboard*', []);
 
     const crashes: string[] = [];
-    page.on('pageerror', e => crashes.push(e.message));
+    page.on('pageerror', (e) => crashes.push(e.message));
 
     await page.goto('/leaderboard');
     await page.waitForLoadState('networkidle');
@@ -85,7 +88,7 @@ test.describe('Season leaderboard', () => {
     await api.stub('**/api/predictions/leaderboard*', { error: 'boom' }, 500);
 
     const crashes: string[] = [];
-    page.on('pageerror', e => crashes.push(e.message));
+    page.on('pageerror', (e) => crashes.push(e.message));
 
     await page.goto('/leaderboard');
     await page.waitForLoadState('networkidle');

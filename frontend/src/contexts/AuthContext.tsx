@@ -112,13 +112,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = '/';
   }, []);
 
-  const value = useMemo<AuthContextType>(() => ({
-    user,
-    isLoading,
-    error,
-    login,
-    logout,
-  }), [user, isLoading, error, login, logout]);
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isLoading,
+      error,
+      login,
+      logout,
+    }),
+    [user, isLoading, error, login, logout]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

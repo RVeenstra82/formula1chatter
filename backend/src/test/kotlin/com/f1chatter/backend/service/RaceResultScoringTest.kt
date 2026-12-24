@@ -57,13 +57,23 @@ class RaceResultScoringTest {
     )
 
     private fun user(id: Long, name: String) = User(
-        id = id, facebookId = "fb$id", name = name, email = "$name@test.com", profilePictureUrl = null
+        id = id,
+        facebookId = "fb$id",
+        name = name,
+        email = "$name@test.com",
+        profilePictureUrl = null
     )
 
+    @Suppress("LongParameterList") // one argument per predicted position
     private fun prediction(
-        id: Long, user: User, race: Race,
-        first: String, second: String, third: String,
-        fastestLap: String = "", driverOfDay: String = ""
+        id: Long,
+        user: User,
+        race: Race,
+        first: String,
+        second: String,
+        third: String,
+        fastestLap: String = "",
+        driverOfDay: String = ""
     ) = Prediction(
         id = id, user = user, race = race,
         firstPlaceDriverId = first, secondPlaceDriverId = second,
@@ -78,7 +88,7 @@ class RaceResultScoringTest {
         userRepository = mockk(relaxed = true)
         driverService = mockk(relaxed = true)
         apiCacheRepository = mockk(relaxed = true)
-        service = PredictionService(predictionRepository, raceRepository, userRepository, driverService, apiCacheRepository)
+        service = PredictionService(predictionRepository, raceRepository, userRepository, apiCacheRepository)
         mockkStatic("org.springframework.data.repository.CrudRepositoryExtensionsKt")
     }
 
@@ -89,9 +99,13 @@ class RaceResultScoringTest {
 
         service.calculateScores(raceId)
 
-        verify { predictionRepository.saveAll(match<List<Prediction>> { list ->
-            list.size == 1 && list[0].score == expectedScore
-        }) }
+        verify {
+            predictionRepository.saveAll(
+                match<List<Prediction>> { list ->
+                    list.size == 1 && list[0].score == expectedScore
+                }
+            )
+        }
     }
 
     @Nested
@@ -181,11 +195,15 @@ class RaceResultScoringTest {
 
             service.calculateScores(raceId)
 
-            verify { predictionRepository.saveAll(match<List<Prediction>> { list ->
-                list.any { it.id == 1L && it.score == 11 } &&
-                list.any { it.id == 2L && it.score == 0 } &&
-                list.any { it.id == 3L && it.score == 6 }
-            }) }
+            verify {
+                predictionRepository.saveAll(
+                    match<List<Prediction>> { list ->
+                        list.any { it.id == 1L && it.score == 11 } &&
+                            list.any { it.id == 2L && it.score == 0 } &&
+                            list.any { it.id == 3L && it.score == 6 }
+                    }
+                )
+            }
         }
 
         @Test

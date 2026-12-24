@@ -3,7 +3,8 @@ import Select from 'react-select';
 import type { GroupBase, SingleValue, StylesConfig } from 'react-select';
 import type { Driver } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
-const proxy = (src?: string | null) => (src ? `/api/images/proxy?src=${encodeURIComponent(src)}` : undefined);
+const proxy = (src?: string | null) =>
+  src ? `/api/images/proxy?src=${encodeURIComponent(src)}` : undefined;
 
 interface DriverSelectProps {
   drivers: Driver[];
@@ -113,28 +114,33 @@ const DriverSelect: React.FC<DriverSelectProps> = ({
 }) => {
   const { t } = useLanguage();
   const groupedOptions: GroupBase<DriverOption>[] = Object.entries(
-    drivers.reduce((acc, driver) => {
-      const team = driver.constructorName || 'Independent';
-      if (!acc[team]) acc[team] = [];
-      acc[team].push({
-        value: driver.id,
-        label: `${driver.firstName} ${driver.lastName}`,
-        driver,
-      });
-      return acc;
-    }, {} as Record<string, DriverOption[]>)
+    drivers.reduce(
+      (acc, driver) => {
+        const team = driver.constructorName || 'Independent';
+        if (!acc[team]) acc[team] = [];
+        acc[team].push({
+          value: driver.id,
+          label: `${driver.firstName} ${driver.lastName}`,
+          driver,
+        });
+        return acc;
+      },
+      {} as Record<string, DriverOption[]>
+    )
   ).map(([team, options]) => ({
     label: team,
     options,
   }));
 
-  const selectedOption = groupedOptions
-    .flatMap(group => group.options)
-    .find(opt => opt.value === value) || null;
+  const selectedOption =
+    groupedOptions.flatMap((group) => group.options).find((opt) => opt.value === value) || null;
 
   return (
     <div className="mb-4">
-      <label htmlFor={id} className="block text-white font-medium mb-2 uppercase tracking-f1 text-sm">
+      <label
+        htmlFor={id}
+        className="block text-white font-medium mb-2 uppercase tracking-f1 text-sm"
+      >
         {label}
       </label>
       <Select
@@ -161,11 +167,14 @@ const DriverSelect: React.FC<DriverSelectProps> = ({
               alt={`${driver.firstName} ${driver.lastName}`}
               className="w-8 h-8 rounded-full object-cover"
               referrerPolicy="no-referrer"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
             />
           ) : (
             <div className="w-8 h-8 rounded-full bg-f1-surface flex items-center justify-center text-sm font-medium text-slate-400">
-              {driver.firstName.charAt(0)}{driver.lastName.charAt(0)}
+              {driver.firstName.charAt(0)}
+              {driver.lastName.charAt(0)}
             </div>
           );
 
@@ -173,7 +182,9 @@ const DriverSelect: React.FC<DriverSelectProps> = ({
             return (
               <div className="flex items-center gap-2">
                 {avatar}
-                <span>{driver.firstName} {driver.lastName}</span>
+                <span>
+                  {driver.firstName} {driver.lastName}
+                </span>
               </div>
             );
           }
@@ -181,11 +192,11 @@ const DriverSelect: React.FC<DriverSelectProps> = ({
           return (
             <div className="flex items-center gap-2 w-full">
               {avatar}
-              <span className={showReason ? 'text-slate-500' : ''}>{driver.firstName} {driver.lastName}</span>
+              <span className={showReason ? 'text-slate-500' : ''}>
+                {driver.firstName} {driver.lastName}
+              </span>
               {showReason && (
-                <span
-                  className="ml-auto text-xs px-2 py-0.5 rounded-full border font-medium bg-slate-500/15 text-slate-400 border-slate-500/30"
-                >
+                <span className="ml-auto text-xs px-2 py-0.5 rounded-full border font-medium bg-slate-500/15 text-slate-400 border-slate-500/30">
                   {reason}
                 </span>
               )}

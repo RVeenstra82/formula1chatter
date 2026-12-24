@@ -2,13 +2,13 @@ package com.f1chatter.backend.service
 
 import com.f1chatter.backend.dto.UserDto
 import com.f1chatter.backend.model.User
-import com.f1chatter.backend.repository.UserRepository
 import com.f1chatter.backend.repository.PredictionRepository
+import com.f1chatter.backend.repository.UserRepository
+import mu.KotlinLogging
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.stereotype.Service
 import java.util.NoSuchElementException
-import mu.KotlinLogging
 
 @Service
 class UserService(
@@ -28,7 +28,7 @@ class UserService(
         } else {
             val name = attributes["name"].toString()
             val email = (attributes["email"] as? String)?.takeIf { it.isNotBlank() }
-                ?: "${facebookId}@f1chatter.local" // Fallback email when provider doesn't share it
+                ?: "$facebookId@f1chatter.local" // Fallback email when provider doesn't share it
             val profilePictureUrl = "https://graph.facebook.com/$facebookId/picture?type=large"
 
             User(
@@ -44,7 +44,7 @@ class UserService(
         logger.info { "OAuth login completed for user ${savedUser.id}" }
 
         return UserDto(
-            id = savedUser.id!!,
+            id = checkNotNull(savedUser.id),
             name = savedUser.name,
             email = savedUser.email,
             profilePictureUrl = savedUser.profilePictureUrl
@@ -60,7 +60,7 @@ class UserService(
         logger.debug { "Loaded user ${user.id}" }
 
         return UserDto(
-            id = user.id!!,
+            id = checkNotNull(user.id),
             name = user.name,
             email = user.email,
             profilePictureUrl = user.profilePictureUrl
@@ -70,7 +70,7 @@ class UserService(
     fun findByFacebookId(facebookId: String): UserDto? {
         val user = userRepository.findByFacebookId(facebookId) ?: return null
         return UserDto(
-            id = user.id!!,
+            id = checkNotNull(user.id),
             name = user.name,
             email = user.email,
             profilePictureUrl = user.profilePictureUrl
@@ -88,4 +88,4 @@ class UserService(
         // Finally delete the user
         userRepository.delete(user)
     }
-} 
+}

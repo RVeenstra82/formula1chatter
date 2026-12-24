@@ -34,8 +34,7 @@ test.describe('Accessibility', () => {
 
     for (let i = 0; i < count; i++) {
       const button = buttons.nth(i);
-      const name =
-        (await button.getAttribute('aria-label')) ?? (await button.innerText()).trim();
+      const name = (await button.getAttribute('aria-label')) ?? (await button.innerText()).trim();
       expect(name, `button #${i} has no accessible name`).not.toBe('');
     }
   });
@@ -49,8 +48,7 @@ test.describe('Accessibility', () => {
 
     for (let i = 0; i < count; i++) {
       const link = links.nth(i);
-      const name =
-        (await link.getAttribute('aria-label')) ?? (await link.innerText()).trim();
+      const name = (await link.getAttribute('aria-label')) ?? (await link.innerText()).trim();
       expect(name, `link #${i} has no accessible name`).not.toBe('');
     }
   });
@@ -76,9 +74,7 @@ test.describe('Accessibility', () => {
       const ariaLabel = await input.getAttribute('aria-label');
       const ariaLabelledBy = await input.getAttribute('aria-labelledby');
 
-      const hasLabelElement = id
-        ? (await page.locator(`label[for="${id}"]`).count()) > 0
-        : false;
+      const hasLabelElement = id ? (await page.locator(`label[for="${id}"]`).count()) > 0 : false;
 
       expect(
         hasLabelElement || !!ariaLabel || !!ariaLabelledBy,
@@ -105,7 +101,10 @@ test.describe('Accessibility', () => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    const nlButton = page.locator('nav').getByRole('button', { name: /Nederlands/i }).first();
+    const nlButton = page
+      .locator('nav')
+      .getByRole('button', { name: /Nederlands/i })
+      .first();
     await expect(nlButton).toHaveAttribute('aria-pressed', 'false');
 
     await nlButton.click();

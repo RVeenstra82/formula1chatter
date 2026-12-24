@@ -6,7 +6,6 @@ import org.springframework.boot.CommandLineRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.web.client.RestTemplate
-import java.net.URL
 
 @Configuration
 class StartupLogConfig {
@@ -39,31 +38,33 @@ class StartupLogConfig {
             logger.info("==========================================================")
             logger.info("    FACEBOOK OAUTH CONFIGURATION CHECK")
             logger.info("==========================================================")
-            
+
             // Check if credentials are set
             if (clientId.isBlank() || clientId == "dummy-client-id") {
                 logger.error("❌ FACEBOOK_CLIENT_ID is not set or is dummy value!")
             } else {
-                logger.info("✅ FACEBOOK_CLIENT_ID is configured: ${clientId.take(8)}...")
+                logger.info("✅ FACEBOOK_CLIENT_ID is configured: ${clientId.take(CREDENTIAL_LOG_PREFIX_LENGTH)}...")
             }
-            
+
             if (clientSecret.isBlank() || clientSecret == "dummy-client-secret") {
                 logger.error("❌ FACEBOOK_CLIENT_SECRET is not set or is dummy value!")
             } else {
-                logger.info("✅ FACEBOOK_CLIENT_SECRET is configured: ${clientSecret.take(8)}...")
+                logger.info(
+                    "✅ FACEBOOK_CLIENT_SECRET is configured: ${clientSecret.take(CREDENTIAL_LOG_PREFIX_LENGTH)}..."
+                )
             }
-            
+
             logger.info("📋 Redirect URI template: $redirectUri")
             logger.info("📋 Expected redirect URI: https://formula1chatter.onrender.com/api/login/oauth2/code/facebook")
             logger.info("📋 Success redirect URL: configured via app.frontend-url property")
-            
+
             // Test Facebook app accessibility
             if (clientId.isNotBlank() && clientId != "dummy-client-id") {
                 try {
                     val testUrl = "https://graph.facebook.com/$clientId"
                     val restTemplate = RestTemplate()
                     val response = restTemplate.getForObject(testUrl, String::class.java)
-                    
+
                     if (response != null && response.contains("name")) {
                         logger.info("✅ Facebook app is accessible and valid")
                     } else {
@@ -72,13 +73,15 @@ class StartupLogConfig {
                 } catch (e: Exception) {
                     if (e.message?.contains("400 Bad Request") == true) {
                         logger.warn("⚠️  Facebook app is in development mode or has restricted access")
-                        logger.info("ℹ️  This is normal for development. App will work for app developers and test users.")
+                        logger.info(
+                            "ℹ️  This is normal for development. App will work for app developers and test users."
+                        )
                     } else {
                         logger.error("❌ Cannot access Facebook app: ${e.message}")
                     }
                 }
             }
-            
+
             logger.info("")
             logger.info("🔧 FACEBOOK APP SETUP CHECKLIST:")
             logger.info("   1. App is in 'Live' mode (not development)")
@@ -91,4 +94,9 @@ class StartupLogConfig {
             logger.info("")
         }
     }
-} 
+
+    private companion object {
+        // Enough to recognise which credential is loaded, not enough to leak it.
+        const val CREDENTIAL_LOG_PREFIX_LENGTH = 8
+    }
+}

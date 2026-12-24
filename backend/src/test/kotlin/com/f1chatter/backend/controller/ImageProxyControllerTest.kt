@@ -83,5 +83,3 @@ class ImageProxyControllerTest {
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
     }
 }
-
-

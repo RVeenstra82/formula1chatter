@@ -26,7 +26,7 @@ test.describe('Test harness', () => {
 
   test('strictApi reports an endpoint nothing stubbed', async ({ page, api }) => {
     // /donate is seeded by nothing, so hitting an unseeded endpoint surfaces.
-    await page.route('**/api/predictions/leaderboard*', route => route.fallback());
+    await page.route('**/api/predictions/leaderboard*', (route) => route.fallback());
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 

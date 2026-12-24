@@ -46,7 +46,7 @@ test.describe('Race results podium', () => {
     await api.stub(`**/api/predictions/race/${completedRace.id}/results`, [raceResults[0]]);
 
     const crashes: string[] = [];
-    page.on('pageerror', e => crashes.push(e.message));
+    page.on('pageerror', (e) => crashes.push(e.message));
 
     await page.goto(`/races/${completedRace.id}/results`);
     await page.waitForLoadState('networkidle');
@@ -61,7 +61,7 @@ test.describe('Race results podium', () => {
     await api.stub(`**/api/predictions/race/${completedRace.id}/results`, []);
 
     const crashes: string[] = [];
-    page.on('pageerror', e => crashes.push(e.message));
+    page.on('pageerror', (e) => crashes.push(e.message));
 
     await page.goto(`/races/${completedRace.id}/results`);
     await page.waitForLoadState('networkidle');

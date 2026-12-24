@@ -11,17 +11,17 @@ import java.time.LocalDateTime
 data class ApiCache(
     @Id
     val url: String,
-    
+
     @Lob
     val responseData: String, // JSON string of the response
-    
+
     val lastFetched: LocalDateTime,
-    
+
     val expiresAt: LocalDateTime,
-    
+
     val responseSize: Int, // Size of response in bytes
-    
+
     val httpStatus: Int = 200,
-    
+
     val errorMessage: String? = null
 )

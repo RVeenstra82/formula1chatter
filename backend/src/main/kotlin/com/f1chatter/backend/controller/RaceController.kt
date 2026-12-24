@@ -4,6 +4,7 @@ import com.f1chatter.backend.dto.RaceDto
 import com.f1chatter.backend.dto.SeasonInfoDto
 import com.f1chatter.backend.service.RaceService
 import com.f1chatter.backend.service.SeasonResolver
+import mu.KotlinLogging
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -16,6 +17,8 @@ class RaceController(
     private val raceService: RaceService,
     private val seasonResolver: SeasonResolver
 ) {
+    private val logger = KotlinLogging.logger {}
+
     @GetMapping("/current-season")
     fun getCurrentSeasonRaces(): ResponseEntity<List<RaceDto>> {
         val races = raceService.getCurrentSeasonRaces()
@@ -35,13 +38,13 @@ class RaceController(
                 isOffSeason = seasonResolver.isOffSeason()
             )
         )
-    
+
     @GetMapping("/upcoming")
     fun getUpcomingRaces(): ResponseEntity<List<RaceDto>> {
         val races = raceService.getUpcomingRaces()
         return ResponseEntity.ok(races)
     }
-    
+
     @GetMapping("/next")
     fun getNextRace(): ResponseEntity<RaceDto> {
         val race = raceService.getNextRace()
@@ -51,14 +54,15 @@ class RaceController(
             ResponseEntity.notFound().build()
         }
     }
-    
+
     @GetMapping("/{id}")
     fun getRaceById(@PathVariable id: String): ResponseEntity<RaceDto> {
         return try {
             val race = raceService.getRaceById(id)
             ResponseEntity.ok(race)
         } catch (e: Exception) {
+            logger.debug(e) { "No race found for id $id" }
             ResponseEntity.notFound().build()
         }
     }
-} 
+}

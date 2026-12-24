@@ -3,10 +3,9 @@ package com.f1chatter.backend.controller
 import com.f1chatter.backend.config.AuthenticationHelper
 import com.f1chatter.backend.config.SecurityConfig
 import com.f1chatter.backend.dto.PredictionDto
+import com.f1chatter.backend.service.JwtService
 import com.f1chatter.backend.service.PredictionService
 import com.f1chatter.backend.service.SeasonResolver
-import java.util.NoSuchElementException
-import com.f1chatter.backend.service.JwtService
 import com.f1chatter.backend.service.UserService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -16,14 +15,15 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
-import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.security.test.context.support.WithMockUser
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
+import java.util.NoSuchElementException
 
 @WebMvcTest(PredictionController::class)
 @Import(SecurityConfig::class, AuthenticationHelper::class)
@@ -136,5 +136,4 @@ class PredictionControllerTest {
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.error").value("User not found"))
     }
-
 }

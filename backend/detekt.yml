@@ -1,0 +1,55 @@
+# Detekt configuration.
+#
+# `buildUponDefaultConfig = true` is set in build.gradle.kts, so this file only
+# records where we deviate from detekt's own defaults. Every deviation needs a
+# reason in a comment — otherwise we are just silencing the tool.
+
+config:
+  validation: true
+
+formatting:
+  # The ktlint ruleset duplicates two rules detekt already has of its own. Keep
+  # detekt's versions (style>MaxLineLength, style>WildcardImport) so a single
+  # violation is not reported twice.
+  MaximumLineLength:
+    active: false
+  NoWildcardImports:
+    active: false
+
+exceptions:
+  # Our external-API clients (Jolpica, OpenF1), the scheduled sync jobs and the
+  # JWT parser all sit on a trust boundary where *any* failure means the same
+  # thing: fall back, log, carry on. Naming individual exception types there
+  # would be a guess at what a third-party client throws, and missing one would
+  # take down a scheduled job. SwallowedException stays on, so a broad catch
+  # must still keep the cause.
+  TooGenericExceptionCaught:
+    active: false
+
+complexity:
+  # Spring Data repositories are declarations, not logic: every method is one
+  # derived query. Counting them says nothing about complexity.
+  #
+  # ignorePrivate: splitting a long method into named private helpers is the fix
+  # this rule's siblings (LongMethod, CyclomaticComplexMethod) ask for. Counting
+  # those helpers would punish the fix.
+  TooManyFunctions:
+    thresholdInInterfaces: 25
+    ignorePrivate: true
+
+  # A Spring constructor is wiring, not a call signature: nobody types these
+  # arguments by hand. The function threshold (6) is untouched.
+  LongParameterList:
+    ignoreAnnotated:
+      - 'Service'
+      - 'Component'
+      - 'Configuration'
+      - 'RestController'
+
+style:
+  # Guard clauses ("not authenticated", "nothing cached", "no such race") read
+  # better as early returns than as one nested expression, so they do not count
+  # towards the limit. Past the guards, three exits is still the ceiling.
+  ReturnCount:
+    max: 3
+    excludeGuardClauses: true

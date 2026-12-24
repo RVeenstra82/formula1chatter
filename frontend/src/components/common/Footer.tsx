@@ -10,13 +10,20 @@ const Footer: React.FC = () => {
       <div className="container mx-auto px-4">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <div className="mb-4 md:mb-0">
-            <span className="text-f1-red font-bold">F1</span> {t('footer.copyright')} &copy; {new Date().getFullYear()}
+            <span className="text-f1-red font-bold">F1</span> {t('footer.copyright')} &copy;{' '}
+            {new Date().getFullYear()}
           </div>
           <div className="flex space-x-4 md:space-x-4 gap-y-2 flex-wrap justify-center md:justify-end">
-            <Link to="/privacy-policy" className="text-slate-400 hover:text-f1-red transition-colors">
+            <Link
+              to="/privacy-policy"
+              className="text-slate-400 hover:text-f1-red transition-colors"
+            >
               {t('footer.privacyPolicy')}
             </Link>
-            <Link to="/data-deletion" className="text-slate-400 hover:text-f1-red transition-colors">
+            <Link
+              to="/data-deletion"
+              className="text-slate-400 hover:text-f1-red transition-colors"
+            >
               {t('footer.dataDeletion')}
             </Link>
             <Link to="/donate" className="text-slate-400 hover:text-f1-red transition-colors">

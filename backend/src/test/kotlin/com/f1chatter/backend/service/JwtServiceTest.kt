@@ -39,5 +39,3 @@ class JwtServiceTest {
         assertFalse(service.isTokenValid(token))
     }
 }
-
-

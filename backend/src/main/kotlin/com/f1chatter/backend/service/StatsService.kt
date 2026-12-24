@@ -2,9 +2,9 @@ package com.f1chatter.backend.service
 
 import com.f1chatter.backend.model.ApiCache
 import com.f1chatter.backend.repository.ApiCacheRepository
+import com.f1chatter.backend.repository.DriverRepository
 import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.RaceRepository
-import com.f1chatter.backend.repository.DriverRepository
 import com.f1chatter.backend.repository.UserRepository
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
@@ -84,19 +84,17 @@ class StatsService(
         val driverStats = allDrivers.map { driver ->
             val podiumFinishes = completedRaces.count { race ->
                 race.firstPlaceDriverId == driver.id ||
-                race.secondPlaceDriverId == driver.id ||
-                race.thirdPlaceDriverId == driver.id
+                    race.secondPlaceDriverId == driver.id ||
+                    race.thirdPlaceDriverId == driver.id
             }
 
             val totalPredictions = allPredictions.count { prediction ->
                 prediction.firstPlaceDriverId == driver.id ||
-                prediction.secondPlaceDriverId == driver.id ||
-                prediction.thirdPlaceDriverId == driver.id
+                    prediction.secondPlaceDriverId == driver.id ||
+                    prediction.thirdPlaceDriverId == driver.id
             }
 
-            val successRate = if (totalPredictions > 0) {
-                (podiumFinishes.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val successRate = percentage(podiumFinishes, totalPredictions)
 
             mapOf(
                 "driverId" to driver.id,
@@ -147,9 +145,7 @@ class StatsService(
                 }
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             mapOf(
                 "totalPredictions" to totalPredictions,
@@ -180,21 +176,19 @@ class StatsService(
             val correctPredictions = races.sumOf { race ->
                 race.predictions.count { prediction ->
                     (prediction.firstPlaceDriverId == race.firstPlaceDriverId) ||
-                    (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
-                    (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId)
+                        (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
+                        (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId)
                 }
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             mapOf(
                 "circuitName" to circuitName,
                 "totalPredictions" to totalPredictions,
                 "correctPredictions" to correctPredictions,
                 "accuracy" to accuracy,
-                "difficulty" to (100 - accuracy), // Higher difficulty = lower accuracy
+                "difficulty" to (PERCENT - accuracy), // Higher difficulty = lower accuracy
                 "raceCount" to races.size,
                 "country" to races.first().country
             )
@@ -228,15 +222,13 @@ class StatsService(
             val correctPredictions = userPredictions.count { prediction ->
                 val race = prediction.race
                 (prediction.firstPlaceDriverId == race.firstPlaceDriverId) ||
-                (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
-                (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
-                (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
-                (prediction.driverOfTheDayId == race.driverOfTheDayId)
+                    (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
+                    (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
+                    (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
+                    (prediction.driverOfTheDayId == race.driverOfTheDayId)
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             val totalScore = userPredictions.sumOf { it.score ?: 0 }
 
@@ -273,19 +265,19 @@ class StatsService(
             val totalPredictions = race.predictions.size
             val correctPredictions = race.predictions.count { prediction ->
                 (prediction.firstPlaceDriverId == race.firstPlaceDriverId) ||
-                (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
-                (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
-                (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
-                (prediction.driverOfTheDayId == race.driverOfTheDayId)
+                    (prediction.secondPlaceDriverId == race.secondPlaceDriverId) ||
+                    (prediction.thirdPlaceDriverId == race.thirdPlaceDriverId) ||
+                    (prediction.fastestLapDriverId == race.fastestLapDriverId) ||
+                    (prediction.driverOfTheDayId == race.driverOfTheDayId)
             }
 
-            val accuracy = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val accuracy = percentage(correctPredictions, totalPredictions)
 
             val averageScore = if (totalPredictions > 0) {
                 race.predictions.sumOf { it.score ?: 0 }.toDouble() / totalPredictions
-            } else 0.0
+            } else {
+                0.0
+            }
 
             mapOf(
                 "raceId" to race.id,
@@ -322,11 +314,11 @@ class StatsService(
         // Pre-build driver-to-constructor map
         val driverIdsByConstructor = allDrivers
             .filter { it.constructor != null }
-            .groupBy { it.constructor!!.id }
+            .groupBy { checkNotNull(it.constructor).id }
             .mapValues { (_, drivers) -> drivers.map { it.id }.toSet() }
 
         val constructorStats = constructors.map { constructor ->
-            val driverIds = driverIdsByConstructor[constructor.id] ?: emptySet()
+            val driverIds = driverIdsByConstructor[constructor.id].orEmpty()
 
             val correctPredictions = completedRaces.sumOf { race ->
                 race.predictions.count { prediction ->
@@ -342,7 +334,7 @@ class StatsService(
                     )
 
                     predictedDrivers.any { it in driverIds } &&
-                    actualDrivers.any { it in driverIds }
+                        actualDrivers.any { it in driverIds }
                 }
             }
 
@@ -357,9 +349,7 @@ class StatsService(
                 }
             }
 
-            val successRate = if (totalPredictions > 0) {
-                (correctPredictions.toDouble() / totalPredictions) * 100
-            } else 0.0
+            val successRate = percentage(correctPredictions, totalPredictions)
 
             mapOf(
                 "constructorId" to constructor.id,
@@ -391,7 +381,9 @@ class StatsService(
 
         val averageScore = if (totalPredictions > 0) {
             predictionRepository.getAverageScore() ?: 0.0
-        } else 0.0
+        } else {
+            0.0
+        }
 
         // Load all predictions once and all drivers once for most-predicted calculation
         val allPredictions = predictionRepository.findAll()
@@ -429,5 +421,13 @@ class StatsService(
         )
         storeInDbCache("overview", result)
         return result
+    }
+
+    /** Share of [part] in [total], as a percentage; 0 when there is nothing to divide by. */
+    private fun percentage(part: Int, total: Int): Double =
+        if (total > 0) (part.toDouble() / total) * PERCENT else 0.0
+
+    private companion object {
+        const val PERCENT = 100
     }
 }

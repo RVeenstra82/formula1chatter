@@ -88,7 +88,11 @@ test.describe('Language switching', () => {
     await expect(page.getByText('Join the Competition')).toBeVisible();
 
     // The navbar renders a desktop and a mobile switcher; either will do.
-    await page.locator('nav').getByRole('button', { name: /Nederlands/i }).first().click();
+    await page
+      .locator('nav')
+      .getByRole('button', { name: /Nederlands/i })
+      .first()
+      .click();
 
     await expect(page.getByText('Doe Mee aan de Competitie')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('language'))).toBe('nl');

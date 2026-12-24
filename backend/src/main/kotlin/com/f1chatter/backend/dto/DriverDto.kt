@@ -10,4 +10,4 @@ data class DriverDto(
     val constructorId: String?,
     val constructorName: String?,
     val profilePictureUrl: String?
-) 
+)

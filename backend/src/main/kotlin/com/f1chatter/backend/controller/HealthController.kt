@@ -9,4 +9,4 @@ class HealthController {
     fun healthCheck(): Map<String, String> {
         return mapOf("status" to "UP")
     }
-} 
+}

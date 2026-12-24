@@ -2,7 +2,13 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
-import type { LeaderboardEntry, Prediction, PredictionResult, Race } from '../api/client';
+import type {
+  LeaderboardEntry,
+  Prediction,
+  PredictionResult,
+  Race,
+  SeasonInfo,
+} from '../api/client';
 import RaceCard from '../components/race/RaceCard';
 import SectionHeading from '../components/common/SectionHeading';
 import StandingsTable from '../components/home/StandingsTable';
@@ -41,6 +47,12 @@ const HomePage: React.FC = () => {
   const { data: allRaces = [] } = useQuery<Race[]>({
     queryKey: ['races', 'all'],
     queryFn: () => api.getCurrentSeasonRaces(),
+  });
+
+  // Shares its cache key with LeaderboardPage.
+  const { data: seasonInfo } = useQuery<SeasonInfo>({
+    queryKey: ['season-info'],
+    queryFn: () => api.getSeasonInfo(),
   });
 
   // Only fetched once logged in: participant names are not public information.
@@ -207,9 +219,9 @@ const HomePage: React.FC = () => {
         <h1 className="text-xl sm:text-2xl font-bold uppercase tracking-f1 text-white">
           {t('home.welcome')}, <span className="text-f1-red">{user.name.split(' ')[0]}</span>
         </h1>
-        {nextRace && (
+        {(seasonInfo?.season ?? nextRace?.season) && (
           <span className="text-sm text-slate-500 font-body">
-            {t('races.season')} {nextRace.season}
+            {t('races.season')} {seasonInfo?.season ?? nextRace?.season}
           </span>
         )}
       </div>
@@ -263,6 +275,19 @@ const HomePage: React.FC = () => {
                 ) : undefined
               }
             />
+            {/* Say plainly when these standings are a finished season rather than a
+                live one, which happens between the last race and the new calendar. */}
+            {seasonInfo?.isOffSeason && (
+              <div
+                className="mb-3 rounded-lg border border-podium-gold/30 bg-podium-gold/10 px-4 py-2"
+                data-testid="off-season-banner"
+              >
+                <p className="text-sm font-semibold text-podium-gold">
+                  {t('leaderboard.offSeason').replace('{season}', String(seasonInfo.season))}
+                </p>
+                <p className="text-xs text-slate-400 font-body">{t('leaderboard.offSeasonHint')}</p>
+              </div>
+            )}
             <div className="card">
               {hasStandings || isLoadingLeaderboard ? (
                 <StandingsTable

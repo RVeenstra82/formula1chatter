@@ -61,7 +61,7 @@ const YourPredictionPanel: React.FC<YourPredictionPanelProps> = ({ race, userId 
   // Not predicted yet — make this the loudest thing on the panel.
   if (!prediction) {
     return (
-      <div className="card border-l-4 border-l-f1-red">
+      <div className="card border-l-4 border-l-f1-red" data-testid="your-prediction-panel">
         <p className="text-sm uppercase tracking-f1 font-bold text-f1-red mb-1">
           {closed ? t('prediction.missed') : t('prediction.notYet')}
         </p>
@@ -88,7 +88,7 @@ const YourPredictionPanel: React.FC<YourPredictionPanelProps> = ({ race, userId 
   const sprintMissing = !!sprintRace && !sprintPrediction && !closed;
 
   return (
-    <div className="card">
+    <div className="card" data-testid="your-prediction-panel">
       <div className="flex items-center justify-between gap-3 mb-2">
         <span className="text-xs uppercase tracking-f1 text-slate-500 truncate">
           {race.raceName}

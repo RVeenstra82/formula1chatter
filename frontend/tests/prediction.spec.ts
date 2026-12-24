@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './fixtures/test';
+import { testUser as fixtureUser, upcomingRace } from './fixtures/data';
 
 // ── Mock data ──────────────────────────────────────────────────────────
 
@@ -701,6 +702,61 @@ test.describe('Error handling - network and server errors', () => {
 
     // Should show an error (the auth interceptor clears the token)
     await expect(page.locator('.text-f1-red, [class*="red"]').first()).toBeVisible();
+  });
+});
+
+test.describe('Home panel after saving', () => {
+  // Regression: the home panel kept serving its cached "no prediction" answer
+  // for the full 5 minute staleTime, so a prediction you had just saved still
+  // read as "Not predicted yet" when you navigated back.
+  test('home panel shows the prediction right after it is saved', async ({
+    page,
+    loginAs,
+    api,
+  }) => {
+    await loginAs(fixtureUser);
+
+    // The backend answers 404 until a prediction exists, then returns it.
+    let saved: Record<string, string> | null = null;
+    await page.route('**/api/predictions/user/*/race/*', (route) =>
+      route.fulfill({
+        status: saved ? 200 : 404,
+        contentType: 'application/json',
+        body: JSON.stringify(saved ?? { error: 'Not found' }),
+      })
+    );
+    await page.route(`**/api/predictions/${upcomingRace.id}`, (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      saved = JSON.parse(route.request().postData() || '{}');
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
+    await api.stub(`**/api/predictions/race/${upcomingRace.id}/results`, []);
+
+    const panel = page.getByTestId('your-prediction-panel');
+
+    await page.goto('/');
+    await expect(panel.getByText('Not predicted yet')).toBeVisible();
+
+    await panel.getByRole('link', { name: 'Make Prediction' }).click();
+    await page.waitForURL(/\/predict$/);
+    await page.waitForLoadState('networkidle');
+
+    await selectDriver(page, 'first-place', 'Max Verstappen');
+    await selectDriver(page, 'second-place', 'Lando Norris');
+    await selectDriver(page, 'third-place', 'Charles Leclerc');
+    await page.getByRole('button', { name: /submit|indienen/i }).click();
+    await page.waitForURL(new RegExp(`/races/${upcomingRace.id}$`));
+
+    // Client-side navigation on purpose: a page.goto() would drop the React
+    // Query cache and hide the very bug this test guards.
+    await page
+      .getByRole('link', { name: /Chatter Championship/i })
+      .first()
+      .click();
+    await page.waitForURL(/\/$/);
+    await expect(panel.getByText('Submitted')).toBeVisible();
+    await expect(panel.getByText('Max Verstappen')).toBeVisible();
+    await expect(panel.getByText('Not predicted yet')).toHaveCount(0);
   });
 });
 

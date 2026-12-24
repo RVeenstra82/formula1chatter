@@ -31,5 +31,12 @@ data class Driver(
     @JoinColumn(name = "constructor_id")
     var constructor: Constructor? = null,
 
-    var profilePictureUrl: String? = null
+    var profilePictureUrl: String? = null,
+
+    /**
+     * Position in the current season's driver standings, or null for a driver who has not
+     * started a race yet. Used to tell a team's race drivers apart from reserve drivers who
+     * only stood in for a race or two, since a stand-in always ends up further down.
+     */
+    var standingsPosition: Int? = null
 )

@@ -39,19 +39,25 @@ class DriverService(
             emptyList()
         }
 
-        val driversSource = if (participants.isNotEmpty()) participants else driverRepository.findAll()
+        // OpenF1 reports who is actually at the track, including any stand-in driver, so that
+        // list is authoritative and needs no further filtering.
+        if (participants.isNotEmpty()) {
+            return participants.sortedWith(driverDisplayOrder).map { mapToDto(it) }
+        }
 
-        // Limit to max 2 per team, consistent ordering for UI
+        // Falling back to the stored line-up. The season driver list also contains reserve and
+        // rookie FP1 drivers; they have no constructor, so drop them rather than letting them
+        // share one "no team" slot in the dropdown.
+        val allDrivers = driverRepository.findAll().toList()
+        val racingDrivers = allDrivers.filter { it.constructor != null }
+        val driversSource = racingDrivers.ifEmpty { allDrivers }
+
+        // Keep at most two drivers per team. Picking them by start number is arbitrary and
+        // drops a race driver as soon as a reserve stood in for a race, so rank on the
+        // standings instead: a stand-in with one or two races always ends up further down.
         val perTeamCount = mutableMapOf<String?, Int>()
         val filtered = driversSource
-            .sortedWith(
-                compareBy(
-                    { it.constructor?.name.orEmpty() },
-                    { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
-                    { it.familyName },
-                    { it.givenName }
-                )
-            )
+            .sortedWith(raceSeatOrder)
             .filter { driver ->
                 val teamId = driver.constructor?.id
                 val count = perTeamCount.getOrDefault(teamId, 0)
@@ -63,8 +69,24 @@ class DriverService(
                 }
             }
 
-        return filtered.map { mapToDto(it) }
+        return filtered.sortedWith(driverDisplayOrder).map { mapToDto(it) }
     }
+
+    /** Most likely to hold a race seat first; drivers outside the standings come last. */
+    private val raceSeatOrder = compareBy<Driver>(
+        { it.constructor?.name.orEmpty() },
+        { it.standingsPosition ?: Int.MAX_VALUE },
+        { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
+        { it.familyName },
+        { it.givenName }
+    )
+
+    private val driverDisplayOrder = compareBy<Driver>(
+        { it.constructor?.name.orEmpty() },
+        { it.permanentNumber?.toIntOrNull() ?: Int.MAX_VALUE },
+        { it.familyName },
+        { it.givenName }
+    )
 
     private fun mapToDto(driver: Driver): DriverDto {
         return DriverDto(

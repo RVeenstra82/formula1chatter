@@ -71,11 +71,17 @@ credit card required) that does not expire.
    ```
    postgresql://user:password@ep-xxx-yyy.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
    ```
-4. Prefer the **pooled** connection string (the host contains `-pooler`) — it survives Neon's
-   scale-to-zero cycles better than a direct connection.
+4. Use the **direct** connection string (`DATABASE_URL_UNPOOLED`, host *without* `-pooler`).
+
+   Neon's pooled endpoint is PgBouncer in transaction-pooling mode, which exists for serverless
+   runtimes that open a connection per request. This backend is a single Spring Boot instance that
+   already pools through HikariCP, so the pooler adds nothing and costs the session-level
+   behaviour Hibernate relies on. The direct endpoint allows far more connections than the five
+   Hikari is configured for.
 
 ### 2b.2 Point the backend at Neon
-Set `DATABASE_URL` in Render to the Neon connection string and redeploy. `DatabaseUrlParser`
+Fetch the connection string with `neon connection-string` (it is a credential — do not paste it
+into a chat or commit it), set it as `DATABASE_URL` in Render, and redeploy. `DatabaseUrlParser`
 converts it to a JDBC URL, strips the credentials into separate properties, and drops libpq-only
 parameters such as `channel_binding` that the JDBC driver does not understand.
 

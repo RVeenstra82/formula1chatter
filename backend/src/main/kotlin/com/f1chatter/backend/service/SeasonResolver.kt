@@ -2,7 +2,7 @@ package com.f1chatter.backend.service
 
 import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.util.F1SeasonUtils
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.stereotype.Service
 
 /**

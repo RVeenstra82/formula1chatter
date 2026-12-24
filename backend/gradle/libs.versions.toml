@@ -2,7 +2,7 @@
 spring-boot = "3.5.3"
 spring-dep-mgmt = "1.1.7"
 kotlin = "2.2.0"
-kotlin-logging = "3.0.5"
+kotlin-logging = "7.0.7"
 springdoc = "2.8.6"
 persistence-api = "3.1.0"
 mockito-core = "5.18.0"
@@ -22,7 +22,7 @@ spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-
 jackson-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin" }
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlin-stdlib-jdk8 = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk8", version.ref = "kotlin" }
-kotlin-logging-jvm = { module = "io.github.microutils:kotlin-logging-jvm", version.ref = "kotlin-logging" }
+kotlin-logging-jvm = { module = "io.github.oshai:kotlin-logging-jvm", version.ref = "kotlin-logging" }
 springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
 persistence-api = { module = "jakarta.persistence:jakarta.persistence-api", version.ref = "persistence-api" }
 postgresql = { module = "org.postgresql:postgresql" }

@@ -2,7 +2,7 @@ package com.f1chatter.backend.controller
 
 import com.f1chatter.backend.dto.SprintRaceDto
 import com.f1chatter.backend.service.SprintRaceService
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable

@@ -4,7 +4,7 @@ import com.f1chatter.backend.dto.RaceDto
 import com.f1chatter.backend.dto.SeasonInfoDto
 import com.f1chatter.backend.service.RaceService
 import com.f1chatter.backend.service.SeasonResolver
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable

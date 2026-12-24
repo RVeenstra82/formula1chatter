@@ -31,7 +31,7 @@ const translations: Record<Language, Record<string, string>> = {
     'home.step2': 'Make predictions for upcoming races before they start',
     'home.step3': 'Earn points based on the accuracy of your predictions',
     'home.step4': 'Compete with friends and track your standings all season',
-    
+
     // Races
     'races.upcomingRaces': 'Upcoming Races',
     'races.nextRace': 'Next Race',
@@ -46,7 +46,7 @@ const translations: Record<Language, Record<string, string>> = {
     'races.viewRace': 'View Race',
     'races.details': 'Details',
     'races.viewAllRaces': 'View All Races',
-    'races.notFound': 'The race you\'re looking for doesn\'t exist.',
+    'races.notFound': "The race you're looking for doesn't exist.",
     'races.season': 'Season',
     'races.title': 'F1 Races',
     'races.calendar': 'F1 Race Calendar',
@@ -57,7 +57,7 @@ const translations: Record<Language, Record<string, string>> = {
     'races.noPastRaces': 'No past races found.',
     'races.localTime': 'Local time',
     'races.timeRemaining': 'Time remaining to predict',
-    'races.saveBeforeStart': 'Don\'t forget to save your prediction before the race starts!',
+    'races.saveBeforeStart': "Don't forget to save your prediction before the race starts!",
     'races.sprintWeekend': 'Sprint Weekend',
     'races.sprint': 'Sprint',
     'races.sprintQualifying': 'Sprint Qualifying',
@@ -65,7 +65,7 @@ const translations: Record<Language, Record<string, string>> = {
     'races.saturday': 'Saturday',
     'races.sunday': 'Sunday',
     'races.race': 'Race',
-    
+
     // Race detail
     'race.raceInfo': 'Race Information',
     'race.circuitInfo': 'Circuit Information',
@@ -83,7 +83,7 @@ const translations: Record<Language, Record<string, string>> = {
     'race.fastestLap': 'Fastest Lap',
     'race.driverOfDay': 'Driver of the Day',
     'race.results': 'Race Results',
-    
+
     // Predictions
     'predict.title': 'Make Prediction',
     'predict.back': '← Back',
@@ -111,17 +111,26 @@ const translations: Record<Language, Record<string, string>> = {
     'predict.for3rdPlace': 'for correctly predicting 3rd place',
     'predict.forFastestLap': 'for correctly predicting fastest lap',
     'predict.forDriverOfDay': 'for correctly predicting driver of the day',
-    'predict.canUpdateBeforeStart': 'You can update your prediction until 5 minutes before the race starts',
+    'predict.canUpdateBeforeStart':
+      'You can update your prediction until 5 minutes before the race starts',
     'predict.noMorePredictions': 'It is no longer possible to submit or modify predictions!',
     'predict.saveError': 'An error occurred while saving your prediction. Please try again.',
     'predict.alreadySelected': 'Already selected for',
     'predict.makePredictionFor': 'Make your prediction for',
-    'predict.sprintWeekendInfo': 'This race weekend includes a sprint race on Saturday and the main race on Sunday.',
+    'predict.sprintWeekendInfo':
+      'This race weekend includes a sprint race on Saturday and the main race on Sunday.',
     'predict.sprintPrediction': 'Sprint Prediction',
     'predict.sprintPredictionInfo': 'Make your prediction for the sprint race (top 3 only)',
     'predict.submitSprintPrediction': 'Submit Sprint Prediction',
     'predict.racePrediction': 'Race Prediction',
-    
+
+    // Prediction teaser
+    'predict.teaserTitle': 'Make Your Prediction',
+    'predict.teaserDescription': 'Predict race winners, podium finishes, and special awards',
+    'predict.teaserFeature1': 'Predict podium finishes (1st, 2nd, 3rd)',
+    'predict.teaserFeature2': 'Choose fastest lap and Driver of the Day',
+    'predict.teaserFeature3': 'Earn up to 11 points per race',
+
     // Prediction form
     'prediction.title': 'Make Your Prediction',
     'prediction.subtitle': 'Predict the race outcome and earn points!',
@@ -141,13 +150,15 @@ const translations: Record<Language, Record<string, string>> = {
     'prediction.selectAll': 'Please select all predictions before saving.',
     'prediction.yourPrediction': 'Your Prediction',
     'prediction.noPredictionYet': 'No Prediction Yet',
-    'prediction.noPredictionCta': 'You haven\'t made a prediction for this race yet. Don\'t miss out!',
+    'prediction.noPredictionCta':
+      "You haven't made a prediction for this race yet. Don't miss out!",
     'prediction.noPredictionMade': 'You did not make a prediction for this race.',
     'prediction.editPrediction': 'Edit Prediction',
 
     // Results
     'results.title': 'Prediction Results',
     'results.notAvailable': 'Results Not Available',
+    'results.predictionPodium': 'Prediction Podium',
     'results.notCompleted': 'This race has not been completed yet.',
     'results.userScore': 'Your Score',
     'results.leaderboard': 'Leaderboard',
@@ -157,7 +168,7 @@ const translations: Record<Language, Record<string, string>> = {
     'results.user': 'User',
     'results.score': 'Score',
     'results.pts': 'pts',
-    
+
     // Results page
     'results.subtitle': 'See how your predictions performed!',
     'results.yourScore': 'Your Score',
@@ -166,7 +177,7 @@ const translations: Record<Language, Record<string, string>> = {
     'results.incorrectPredictions': 'Incorrect Predictions',
     'results.noResults': 'Results not available yet.',
     'results.loading': 'Loading results...',
-    
+
     // Leaderboard
     'leaderboard.title': 'Season Leaderboard',
     'leaderboard.season': 'Season',
@@ -194,7 +205,7 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.overall': 'Overall',
     'leaderboard.loading': 'Loading leaderboard...',
     'leaderboard.error': 'Error loading leaderboard data.',
-    
+
     // Statistics
     'stats.title': 'F1 Chatter Statistics',
     'stats.titleSuffix': 'Chatter Statistics',
@@ -219,7 +230,8 @@ const translations: Record<Language, Record<string, string>> = {
     'stats.totalPredictionsPerDriver': 'Total Predictions per Driver',
     'stats.predictionAccuracyByType': 'Prediction Accuracy by Type',
     'stats.accuracyRadarChart': 'Accuracy Radar Chart',
-    'stats.circuitDifficultyLowerAccuracy': 'Circuit Difficulty (Lower Accuracy = Higher Difficulty)',
+    'stats.circuitDifficultyLowerAccuracy':
+      'Circuit Difficulty (Lower Accuracy = Higher Difficulty)',
     'stats.circuitAccuracy': 'Circuit Accuracy',
     'stats.predictionsPerCircuit': 'Predictions per Circuit',
     'stats.userTotalScores': 'User Total Scores',
@@ -254,6 +266,8 @@ const translations: Record<Language, Record<string, string>> = {
     'common.success': 'Success',
     'common.back': '← Back',
     'common.notFound': 'Not Found',
+    'common.pageNotFound': 'This page could not be found.',
+    'common.backToHome': 'Back to Home',
     'common.language': 'Language',
     'common.points': 'points',
     'common.point': 'point',
@@ -262,7 +276,7 @@ const translations: Record<Language, Record<string, string>> = {
     'common.important': 'Important',
     'common.login': 'Login',
     'common.tba': 'TBA',
-    
+
     // Common additional
     'common.next': 'Next',
     'common.previous': 'Previous',
@@ -274,23 +288,45 @@ const translations: Record<Language, Record<string, string>> = {
     'common.ok': 'OK',
     'common.copiedToClipboard': 'Link copied to clipboard!',
     'common.seasonNotStarted': 'The Season Has Not Started Yet',
-    'common.seasonNotStartedDescription': 'The first race weekend has not started yet. Come back when the season begins!',
+    'common.seasonNotStartedDescription':
+      'The first race weekend has not started yet. Come back when the season begins!',
     'common.waitingForResults': 'Waiting for Race Results',
-    'common.waitingForResultsDescription': 'Scores will be updated after the race results have been processed. This can take up to an hour after the race finishes.',
+    'common.waitingForResultsDescription':
+      'Scores will be updated after the race results have been processed. This can take up to an hour after the race finishes.',
 
     // Leaderboard (missing)
     'leaderboard.loginRequired': 'Login Required',
+    'leaderboard.offSeason': 'Season {season} final standings',
+    'leaderboard.offSeasonHint': 'The next season calendar has not been published yet.',
+
+    // Leaderboard teaser
+    'leaderboard.teaserTitle': 'Join the Competition',
+    'leaderboard.teaserDescription': 'See where you rank against other F1 prediction champions',
+    'leaderboard.teaserFeature1': 'Season standings and rankings',
+    'leaderboard.teaserFeature2': 'Race-by-race leaderboards',
+    'leaderboard.teaserFeature3': 'Track your climb to the top',
 
     // Stats (missing)
-    'stats.loginRequired': 'Log in to view user statistics.',
+    'stats.loginRequired': 'Login Required',
+    'stats.loginRequiredDescription': 'You need to be logged in to view the statistics.',
+
+    // Stats teaser
+    'stats.teaserTitle': 'Unlock Deep Insights',
+    'stats.teaserDescription':
+      'Access statistics and analytics on predictions, drivers, and circuits',
+    'stats.teaserFeature1': 'Track your prediction accuracy',
+    'stats.teaserFeature2': 'Driver and constructor trends',
+    'stats.teaserFeature3': 'Compare with other players',
 
     // Profile
     'profile.notLoggedIn': 'You are not logged in.',
     'profile.account': 'Account',
-    'profile.deleteDescription': 'You can delete your account including all your predictions and scores.',
+    'profile.deleteDescription':
+      'You can delete your account including all your predictions and scores.',
     'profile.deleteFailed': 'Deletion failed',
     'profile.deleteAccount': 'Delete my account',
-    'profile.deleteConfirmation': 'Type your full name exactly as shown below to confirm, then click "Confirm deletion". This action cannot be undone.',
+    'profile.deleteConfirmation':
+      'Type your full name exactly as shown below to confirm, then click "Confirm deletion". This action cannot be undone.',
     'profile.nameToType': 'Name to type',
     'profile.enterYourName': 'Enter your name',
     'profile.typeExactName': 'Type your exact name',
@@ -300,6 +336,8 @@ const translations: Record<Language, Record<string, string>> = {
 
     // Nav
     'nav.loginWithFacebook': 'Login with Facebook',
+    'nav.brand': 'Chatter Championship',
+    'nav.brandShort': 'Chatter',
 
     // Footer
     'footer.privacyPolicy': 'Privacy Policy',
@@ -311,14 +349,16 @@ const translations: Record<Language, Record<string, string>> = {
     'donate.title': 'Support F1 Chatter',
     'donate.subtitle': 'Help us keep the servers running!',
     'donate.why.title': 'Why donate?',
-    'donate.why.description': 'F1 Chatter is a free platform that runs on paid servers. Your donation helps cover the monthly costs to keep the platform online and available for everyone.',
+    'donate.why.description':
+      'F1 Chatter is a free platform that runs on paid servers. Your donation helps cover the monthly costs to keep the platform online and available for everyone.',
     'donate.costs.title': 'What your donation covers',
     'donate.costs.hosting': 'Server hosting',
     'donate.costs.database': 'Secure data storage',
     'donate.costs.api': 'F1 data API access',
     'donate.costs.development': 'Domain and maintenance',
     'donate.button': 'Donate via Ko-fi',
-    'donate.note': 'Donations are voluntary and non-refundable. Every contribution, big or small, is greatly appreciated!',
+    'donate.note':
+      'Donations are voluntary and non-refundable. Every contribution, big or small, is greatly appreciated!',
 
     // Home (logged-in CTA)
     'home.viewRaces': 'View Upcoming Races',
@@ -328,7 +368,6 @@ const translations: Record<Language, Record<string, string>> = {
     'profile.noRankingYet': 'No ranking yet',
     'profile.noRankingDescription': 'Your ranking will appear after the first completed race.',
     'profile.viewLeaderboard': 'View Full Leaderboard',
-
   },
   nl: {
     // Navigation
@@ -348,7 +387,7 @@ const translations: Record<Language, Record<string, string>> = {
     'home.step2': 'Maak voorspellingen voor aankomende races voordat ze beginnen',
     'home.step3': 'Verdien punten op basis van de nauwkeurigheid van je voorspellingen',
     'home.step4': 'Neem het op tegen je vrienden en volg je positie gedurende het seizoen',
-    
+
     // Races
     'races.upcomingRaces': 'Aankomende Races',
     'races.nextRace': 'Volgende Race',
@@ -382,7 +421,7 @@ const translations: Record<Language, Record<string, string>> = {
     'races.saturday': 'Zaterdag',
     'races.sunday': 'Zondag',
     'races.race': 'Race',
-    
+
     // Race detail
     'race.raceInfo': 'Race Informatie',
     'race.circuitInfo': 'Circuit Informatie',
@@ -400,7 +439,7 @@ const translations: Record<Language, Record<string, string>> = {
     'race.fastestLap': 'Snelste Ronde',
     'race.driverOfDay': 'Coureur van de Dag',
     'race.results': 'Race Resultaten',
-    
+
     // Predictions
     'predict.title': 'Voorspelling Maken',
     'predict.back': '← Terug',
@@ -428,17 +467,28 @@ const translations: Record<Language, Record<string, string>> = {
     'predict.for3rdPlace': 'voor het correct voorspellen van de 3e plaats',
     'predict.forFastestLap': 'voor het correct voorspellen van de snelste ronde',
     'predict.forDriverOfDay': 'voor het correct voorspellen van de coureur van de dag',
-    'predict.canUpdateBeforeStart': 'Je kunt je voorspelling bijwerken tot 5 minuten voor de race begint',
-    'predict.noMorePredictions': 'Het is niet meer mogelijk om voorspellingen in te dienen of te wijzigen!',
-    'predict.saveError': 'Er is een fout opgetreden bij het opslaan van je voorspelling. Probeer het opnieuw.',
+    'predict.canUpdateBeforeStart':
+      'Je kunt je voorspelling bijwerken tot 5 minuten voor de race begint',
+    'predict.noMorePredictions':
+      'Het is niet meer mogelijk om voorspellingen in te dienen of te wijzigen!',
+    'predict.saveError':
+      'Er is een fout opgetreden bij het opslaan van je voorspelling. Probeer het opnieuw.',
     'predict.alreadySelected': 'Al gekozen voor',
     'predict.makePredictionFor': 'Maak je voorspelling voor',
-    'predict.sprintWeekendInfo': 'Dit race weekend omvat een sprint race op zaterdag en de hoofdrace op zondag.',
+    'predict.sprintWeekendInfo':
+      'Dit race weekend omvat een sprint race op zaterdag en de hoofdrace op zondag.',
     'predict.sprintPrediction': 'Sprint Voorspelling',
     'predict.sprintPredictionInfo': 'Maak je voorspelling voor de sprint race (alleen top 3)',
     'predict.submitSprintPrediction': 'Sprint Voorspelling Indienen',
     'predict.racePrediction': 'Race Voorspelling',
-    
+
+    // Prediction teaser
+    'predict.teaserTitle': 'Doe Je Voorspelling',
+    'predict.teaserDescription': 'Voorspel racewinnaars, podiumplaatsen en speciale prijzen',
+    'predict.teaserFeature1': 'Voorspel podiumplaatsen (1e, 2e, 3e)',
+    'predict.teaserFeature2': 'Kies snelste ronde en Coureur van de Dag',
+    'predict.teaserFeature3': 'Verdien tot 11 punten per race',
+
     // Prediction form
     'prediction.title': 'Maak Je Voorspelling',
     'prediction.subtitle': 'Voorspel de race uitkomst en verdien punten!',
@@ -458,13 +508,15 @@ const translations: Record<Language, Record<string, string>> = {
     'prediction.selectAll': 'Selecteer alle voorspellingen voordat je opslaat.',
     'prediction.yourPrediction': 'Jouw Voorspelling',
     'prediction.noPredictionYet': 'Nog Geen Voorspelling',
-    'prediction.noPredictionCta': 'Je hebt nog geen voorspelling gedaan voor deze race. Mis het niet!',
+    'prediction.noPredictionCta':
+      'Je hebt nog geen voorspelling gedaan voor deze race. Mis het niet!',
     'prediction.noPredictionMade': 'Je hebt geen voorspelling gedaan voor deze race.',
     'prediction.editPrediction': 'Voorspelling Bewerken',
 
     // Results
     'results.title': 'Voorspellingsresultaten',
     'results.notAvailable': 'Resultaten Niet Beschikbaar',
+    'results.predictionPodium': 'Voorspellingspodium',
     'results.notCompleted': 'Deze race is nog niet voltooid.',
     'results.userScore': 'Jouw Score',
     'results.leaderboard': 'Ranglijst',
@@ -474,7 +526,7 @@ const translations: Record<Language, Record<string, string>> = {
     'results.user': 'Gebruiker',
     'results.score': 'Score',
     'results.pts': 'ptn',
-    
+
     // Results page
     'results.subtitle': 'Bekijk hoe je voorspellingen het hebben gedaan!',
     'results.yourScore': 'Jouw Score',
@@ -483,7 +535,7 @@ const translations: Record<Language, Record<string, string>> = {
     'results.incorrectPredictions': 'Incorrecte Voorspellingen',
     'results.noResults': 'Resultaten nog niet beschikbaar.',
     'results.loading': 'Resultaten laden...',
-    
+
     // Leaderboard
     'leaderboard.title': 'Seizoensranglijst',
     'leaderboard.season': 'Seizoen',
@@ -492,7 +544,16 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.noResults': 'Nog geen verdere resultaten beschikbaar voor dit seizoen.',
     'leaderboard.noRaceResults': 'Geen verdere voorspellingen voor deze race gedaan.',
     'leaderboard.loginRequired': 'Inloggen Vereist',
+    'leaderboard.offSeason': 'Eindstand seizoen {season}',
+    'leaderboard.offSeasonHint': 'De kalender van het nieuwe seizoen is nog niet gepubliceerd.',
     'leaderboard.loginToView': 'Je moet ingelogd zijn om de ranglijst te bekijken.',
+
+    // Leaderboard teaser
+    'leaderboard.teaserTitle': 'Doe Mee aan de Competitie',
+    'leaderboard.teaserDescription': 'Zie waar je staat tussen andere F1 voorspellingskampioenen',
+    'leaderboard.teaserFeature1': 'Seizoen ranglijst en klassementen',
+    'leaderboard.teaserFeature2': 'Race-voor-race ranglijsten',
+    'leaderboard.teaserFeature3': 'Volg je klim naar de top',
     'leaderboard.checkBack': 'Kom terug nadat races zijn voltooid!',
     'leaderboard.position': 'Positie',
     'leaderboard.user': 'Gebruiker',
@@ -505,7 +566,7 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.raceNotCompleted': 'Deze race is nog niet voltooid.',
     'leaderboard.change': 'Verandering',
     'leaderboard.selectRace': 'Selecteer race',
-    
+
     // Leaderboard page
     'leaderboard.subtitle': 'Volg je prestaties tegen andere gebruikers',
     'leaderboard.score': 'Score',
@@ -514,11 +575,12 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.overall': 'Algemeen',
     'leaderboard.loading': 'Ranglijst laden...',
     'leaderboard.error': 'Fout bij laden ranglijst gegevens.',
-    
+
     // Statistics
     'stats.title': 'F1 Chatter Statistieken',
     'stats.titleSuffix': 'Chatter Statistieken',
-    'stats.subtitle': 'Bekijk gedetailleerde analyses en inzichten over voorspellingen en prestaties',
+    'stats.subtitle':
+      'Bekijk gedetailleerde analyses en inzichten over voorspellingen en prestaties',
     'stats.overview': 'Overzicht',
     'stats.driverPerformance': 'Coureur Prestaties',
     'stats.predictionAccuracy': 'Voorspellingsnauwkeurigheid',
@@ -539,7 +601,8 @@ const translations: Record<Language, Record<string, string>> = {
     'stats.totalPredictionsPerDriver': 'Totaal Voorspellingen per Coureur',
     'stats.predictionAccuracyByType': 'Voorspellingsnauwkeurigheid per Type',
     'stats.accuracyRadarChart': 'Nauwkeurigheid Radar Grafiek',
-    'stats.circuitDifficultyLowerAccuracy': 'Circuit Moeilijkheid (Lagere Nauwkeurigheid = Hogere Moeilijkheid)',
+    'stats.circuitDifficultyLowerAccuracy':
+      'Circuit Moeilijkheid (Lagere Nauwkeurigheid = Hogere Moeilijkheid)',
     'stats.circuitAccuracy': 'Circuit Nauwkeurigheid',
     'stats.predictionsPerCircuit': 'Voorspellingen per Circuit',
     'stats.userTotalScores': 'Gebruiker Totale Scores',
@@ -570,8 +633,17 @@ const translations: Record<Language, Record<string, string>> = {
     'stats.loading': 'Statistieken laden...',
     'stats.error': 'Fout bij laden statistieken.',
     'stats.noData': 'Geen statistieken beschikbaar.',
-    'stats.loginRequired': 'Log in om gebruikersstatistieken te bekijken.',
-    
+    'stats.loginRequired': 'Inloggen Vereist',
+    'stats.loginRequiredDescription': 'Je moet ingelogd zijn om de statistieken te bekijken.',
+
+    // Stats teaser
+    'stats.teaserTitle': 'Ontgrendel Diepgaande Inzichten',
+    'stats.teaserDescription':
+      'Krijg toegang tot statistieken over voorspellingen, coureurs en circuits',
+    'stats.teaserFeature1': 'Volg je voorspellingsnauwkeurigheid',
+    'stats.teaserFeature2': 'Coureur- en constructeurtrends',
+    'stats.teaserFeature3': 'Vergelijk met andere spelers',
+
     // Common
     'common.loading': 'Laden...',
     'common.save': 'Opslaan',
@@ -579,6 +651,8 @@ const translations: Record<Language, Record<string, string>> = {
     'common.success': 'Succes',
     'common.back': '← Terug',
     'common.notFound': 'Niet Gevonden',
+    'common.pageNotFound': 'Deze pagina kon niet worden gevonden.',
+    'common.backToHome': 'Terug naar Home',
     'common.language': 'Taal',
     'common.points': 'punten',
     'common.point': 'punt',
@@ -597,17 +671,21 @@ const translations: Record<Language, Record<string, string>> = {
     'common.ok': 'OK',
     'common.copiedToClipboard': 'Link gekopieerd naar klembord!',
     'common.seasonNotStarted': 'Het Seizoen is Nog Niet Gestart',
-    'common.seasonNotStartedDescription': 'Het eerste raceweekend is nog niet begonnen. Kom terug wanneer het seizoen begint!',
+    'common.seasonNotStartedDescription':
+      'Het eerste raceweekend is nog niet begonnen. Kom terug wanneer het seizoen begint!',
     'common.waitingForResults': 'Wachten op de Uitslag van de Race',
-    'common.waitingForResultsDescription': 'De scores worden bijgewerkt nadat de race-uitslagen zijn verwerkt. Dit kan tot een uur duren na afloop van de race.',
+    'common.waitingForResultsDescription':
+      'De scores worden bijgewerkt nadat de race-uitslagen zijn verwerkt. Dit kan tot een uur duren na afloop van de race.',
 
     // Profile
     'profile.notLoggedIn': 'Je bent niet ingelogd.',
     'profile.account': 'Account',
-    'profile.deleteDescription': 'Je kunt je account verwijderen inclusief al je voorspellingen en scores.',
+    'profile.deleteDescription':
+      'Je kunt je account verwijderen inclusief al je voorspellingen en scores.',
     'profile.deleteFailed': 'Verwijderen mislukt',
     'profile.deleteAccount': 'Verwijder mijn account',
-    'profile.deleteConfirmation': 'Typ ter bevestiging je volledige naam exact zoals hieronder weergegeven en klik daarna op "Bevestig verwijderen". Deze actie kan niet ongedaan worden gemaakt.',
+    'profile.deleteConfirmation':
+      'Typ ter bevestiging je volledige naam exact zoals hieronder weergegeven en klik daarna op "Bevestig verwijderen". Deze actie kan niet ongedaan worden gemaakt.',
     'profile.nameToType': 'Te typen naam',
     'profile.enterYourName': 'Voer je naam in',
     'profile.typeExactName': 'Typ exact je naam',
@@ -617,6 +695,8 @@ const translations: Record<Language, Record<string, string>> = {
 
     // Nav
     'nav.loginWithFacebook': 'Inloggen met Facebook',
+    'nav.brand': 'Chatter Kampioenschap',
+    'nav.brandShort': 'Chatter',
 
     // Footer
     'footer.privacyPolicy': 'Privacybeleid',
@@ -628,14 +708,16 @@ const translations: Record<Language, Record<string, string>> = {
     'donate.title': 'Steun F1 Chatter',
     'donate.subtitle': 'Help ons de servers draaiende te houden!',
     'donate.why.title': 'Waarom doneren?',
-    'donate.why.description': 'F1 Chatter is een gratis platform dat draait op betaalde servers. Je donatie helpt de maandelijkse kosten te dekken om het platform online en beschikbaar te houden voor iedereen.',
+    'donate.why.description':
+      'F1 Chatter is een gratis platform dat draait op betaalde servers. Je donatie helpt de maandelijkse kosten te dekken om het platform online en beschikbaar te houden voor iedereen.',
     'donate.costs.title': 'Waar je donatie aan bijdraagt',
     'donate.costs.hosting': 'Server hosting',
     'donate.costs.database': 'Veilige gegevensopslag',
     'donate.costs.api': 'F1 data API toegang',
     'donate.costs.development': 'Domein en onderhoud',
     'donate.button': 'Doneer via Ko-fi',
-    'donate.note': 'Donaties zijn vrijwillig en niet restitueerbaar. Elke bijdrage, groot of klein, wordt enorm gewaardeerd!',
+    'donate.note':
+      'Donaties zijn vrijwillig en niet restitueerbaar. Elke bijdrage, groot of klein, wordt enorm gewaardeerd!',
 
     // Home (logged-in CTA)
     'home.viewRaces': 'Bekijk aankomende races',
@@ -645,7 +727,6 @@ const translations: Record<Language, Record<string, string>> = {
     'profile.noRankingYet': 'Nog geen ranglijst',
     'profile.noRankingDescription': 'Je ranglijst verschijnt na de eerste voltooide race.',
     'profile.viewLeaderboard': 'Bekijk volledige ranglijst',
-
   },
 };
 
@@ -668,15 +749,21 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Translation function
-  const t = useCallback((key: string): string => {
-    return translations[language][key] || key;
-  }, [language]);
+  const t = useCallback(
+    (key: string): string => {
+      return translations[language][key] || key;
+    },
+    [language]
+  );
 
-  const value = useMemo<LanguageContextType>(() => ({
-    language,
-    setLanguage,
-    t
-  }), [language, setLanguage, t]);
+  const value = useMemo<LanguageContextType>(
+    () => ({
+      language,
+      setLanguage,
+      t,
+    }),
+    [language, setLanguage, t]
+  );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
@@ -687,4 +774,4 @@ export function useLanguage() {
     throw new Error('useLanguage must be used within a LanguageProvider');
   }
   return context;
-} 
+}

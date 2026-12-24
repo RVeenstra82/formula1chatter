@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import type { LeaderboardEntry, Race, PredictionResult } from '../api/client';
+import type { LeaderboardEntry, Race, PredictionResult, SeasonInfo } from '../api/client';
 import { api } from '../api/client';
 import FacebookIcon from '../components/common/FacebookIcon';
 import PositionChangeIndicator from '../components/prediction/PositionChangeIndicator';
@@ -16,6 +16,12 @@ const LeaderboardPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('season');
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
 
+  // Which season the API is answering for; may be a past one off-season.
+  const { data: seasonInfo } = useQuery<SeasonInfo>({
+    queryKey: ['season-info'],
+    queryFn: () => api.getSeasonInfo(),
+  });
+
   // Fetch all races to get completed ones for the race menu
   const { data: allRaces = [] } = useQuery<Race[]>({
     queryKey: ['races', 'all'],
@@ -23,9 +29,9 @@ const LeaderboardPage: React.FC = () => {
   });
 
   // Get completed races for the sidebar menu
-  const completedRaces = allRaces.filter(race => race.completed).sort((a, b) => 
-    new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
+  const completedRaces = allRaces
+    .filter((race) => race.completed)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   // Set first completed race as default when switching to race mode
   useEffect(() => {
@@ -35,11 +41,13 @@ const LeaderboardPage: React.FC = () => {
   }, [viewMode, completedRaces, selectedRaceId]);
 
   // Fetch season leaderboard
-  const { data: seasonLeaderboard = [], isLoading: isLoadingSeason } = useQuery<LeaderboardEntry[]>({
-    queryKey: ['leaderboard', 'season'],
-    queryFn: () => api.getLeaderboard(),
-    enabled: viewMode === 'season',
-  });
+  const { data: seasonLeaderboard = [], isLoading: isLoadingSeason } = useQuery<LeaderboardEntry[]>(
+    {
+      queryKey: ['leaderboard', 'season'],
+      queryFn: () => api.getLeaderboard(),
+      enabled: viewMode === 'season',
+    }
+  );
 
   // Fetch race leaderboard
   const { data: raceLeaderboard = [], isLoading: isLoadingRace } = useQuery<PredictionResult[]>({
@@ -48,7 +56,8 @@ const LeaderboardPage: React.FC = () => {
     enabled: viewMode === 'race' && !!selectedRaceId,
   });
 
-  const isLoading = (viewMode === 'season' && isLoadingSeason) || (viewMode === 'race' && isLoadingRace);
+  const isLoading =
+    (viewMode === 'season' && isLoadingSeason) || (viewMode === 'race' && isLoadingRace);
 
   if (isLoadingAuth) {
     return (
@@ -60,14 +69,30 @@ const LeaderboardPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-white mb-4">{t('leaderboard.loginRequired')}</h1>
-          <p className="text-slate-400 mb-6">{t('leaderboard.loginToView')}</p>
-          <button
-            onClick={login}
-            className="btn btn-primary flex items-center"
-          >
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <div className="card max-w-md w-full p-8 text-center">
+          <div className="text-5xl mb-4">🏆</div>
+          <h1 className="text-2xl font-bold text-white mb-3 uppercase tracking-f1">
+            {t('leaderboard.teaserTitle')}
+          </h1>
+          <p className="text-slate-400 mb-6">{t('leaderboard.teaserDescription')}</p>
+          <div className="bg-f1-surface-elevated rounded-lg border border-f1-border p-4 mb-6 text-left">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="text-green-400 font-bold">✓</span>
+                <span className="text-slate-300">{t('leaderboard.teaserFeature1')}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-green-400 font-bold">✓</span>
+                <span className="text-slate-300">{t('leaderboard.teaserFeature2')}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-green-400 font-bold">✓</span>
+                <span className="text-slate-300">{t('leaderboard.teaserFeature3')}</span>
+              </div>
+            </div>
+          </div>
+          <button onClick={login} className="btn btn-primary inline-flex items-center">
             <FacebookIcon className="w-4 h-4 mr-2" />
             {t('predict.loginFacebook')}
           </button>
@@ -119,8 +144,7 @@ const LeaderboardPage: React.FC = () => {
               <div className="text-slate-400">
                 {viewMode === 'season'
                   ? `${(podium[1] as LeaderboardEntry)?.totalScore || 0} ${t('common.points')}`
-                  : `${(podium[1] as PredictionResult)?.score || 0} ${t('common.points')}`
-                }
+                  : `${(podium[1] as PredictionResult)?.score || 0} ${t('common.points')}`}
               </div>
               {viewMode === 'race' && podium[1] && (
                 <div className="mt-2">
@@ -142,8 +166,7 @@ const LeaderboardPage: React.FC = () => {
               <div className="text-podium-gold">
                 {viewMode === 'season'
                   ? `${(podium[0] as LeaderboardEntry)?.totalScore || 0} ${t('common.points')}`
-                  : `${(podium[0] as PredictionResult)?.score || 0} ${t('common.points')}`
-                }
+                  : `${(podium[0] as PredictionResult)?.score || 0} ${t('common.points')}`}
               </div>
               {viewMode === 'race' && podium[0] && (
                 <div className="mt-2">
@@ -165,8 +188,7 @@ const LeaderboardPage: React.FC = () => {
               <div className="text-podium-bronze">
                 {viewMode === 'season'
                   ? `${(podium[2] as LeaderboardEntry)?.totalScore || 0} ${t('common.points')}`
-                  : `${(podium[2] as PredictionResult)?.score || 0} ${t('common.points')}`
-                }
+                  : `${(podium[2] as PredictionResult)?.score || 0} ${t('common.points')}`}
               </div>
               {viewMode === 'race' && podium[2] && (
                 <div className="mt-2">
@@ -191,10 +213,7 @@ const LeaderboardPage: React.FC = () => {
       return (
         <div className="card p-8 text-center">
           <p className="text-slate-400 text-lg">
-            {viewMode === 'season'
-              ? t('leaderboard.noResults')
-              : t('leaderboard.noRaceResults')
-            }
+            {viewMode === 'season' ? t('leaderboard.noResults') : t('leaderboard.noRaceResults')}
           </p>
         </div>
       );
@@ -205,17 +224,29 @@ const LeaderboardPage: React.FC = () => {
         <table className="min-w-full divide-y divide-f1-border">
           <thead className="bg-f1-bg">
             <tr>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th
+                scope="col"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider"
+              >
                 {t('leaderboard.position')}
               </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th
+                scope="col"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider"
+              >
                 {t('leaderboard.user')}
               </th>
-              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th
+                scope="col"
+                className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider"
+              >
                 {t('leaderboard.points')}
               </th>
               {viewMode === 'race' && (
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider"
+                >
                   {t('leaderboard.change')}
                 </th>
               )}
@@ -233,8 +264,7 @@ const LeaderboardPage: React.FC = () => {
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
                   {viewMode === 'season'
                     ? (entry as LeaderboardEntry).totalScore
-                    : (entry as PredictionResult).score
-                  }
+                    : (entry as PredictionResult).score}
                 </td>
                 {viewMode === 'race' && (
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
@@ -254,25 +284,41 @@ const LeaderboardPage: React.FC = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-white mb-8">{t('leaderboard.title')}</h1>
+      <h1 className="text-3xl font-bold text-white mb-4">{t('leaderboard.title')}</h1>
+
+      {/* Say plainly when these standings are a finished season rather than a
+          live one, which happens between the last race and the new calendar. */}
+      {seasonInfo?.isOffSeason && (
+        <div
+          className="mb-8 rounded-lg border border-podium-gold/30 bg-podium-gold/10 px-4 py-3"
+          data-testid="off-season-banner"
+        >
+          <p className="font-semibold text-podium-gold">
+            {t('leaderboard.offSeason').replace('{season}', String(seasonInfo.season))}
+          </p>
+          <p className="text-sm text-slate-400">{t('leaderboard.offSeasonHint')}</p>
+        </div>
+      )}
 
       {/* View Mode Toggle */}
-      {completedRaces.length > 0 && <div className="mb-8">
-        <div className="flex gap-4">
-          <button
-            className={`btn ${viewMode === 'season' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setViewMode('season')}
-          >
-            {t('leaderboard.seasonTotal')}
-          </button>
-          <button
-            className={`btn ${viewMode === 'race' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => setViewMode('race')}
-          >
-            {t('leaderboard.raceResults')}
-          </button>
+      {completedRaces.length > 0 && (
+        <div className="mb-8">
+          <div className="flex gap-4">
+            <button
+              className={`btn ${viewMode === 'season' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setViewMode('season')}
+            >
+              {t('leaderboard.seasonTotal')}
+            </button>
+            <button
+              className={`btn ${viewMode === 'race' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setViewMode('race')}
+            >
+              {t('leaderboard.raceResults')}
+            </button>
+          </div>
         </div>
-      </div>}
+      )}
 
       {/* Content */}
       {completedRaces.length === 0 ? (
@@ -287,7 +333,9 @@ const LeaderboardPage: React.FC = () => {
           {/* Race Sidebar */}
           <div className="w-80 flex-shrink-0">
             <div className="card p-6">
-              <h3 className="text-lg font-semibold text-white mb-4">{t('leaderboard.selectRace')}</h3>
+              <h3 className="text-lg font-semibold text-white mb-4">
+                {t('leaderboard.selectRace')}
+              </h3>
               {completedRaces.length === 0 ? (
                 <div className="text-center py-4 text-slate-500">
                   {t('leaderboard.noCompletedRaces')}
@@ -336,4 +384,4 @@ const LeaderboardPage: React.FC = () => {
   );
 };
 
-export default LeaderboardPage; 
+export default LeaderboardPage;

@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Configuration
 class DataInitializationConfig(
     private val dataSyncService: DataSyncService
 ) : ApplicationListener<ApplicationReadyEvent> {
-    
+
     override fun onApplicationEvent(event: ApplicationReadyEvent) {
         dataSyncService.initializeData()
     }
-} 
+}

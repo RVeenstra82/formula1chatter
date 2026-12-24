@@ -8,4 +8,4 @@ import org.springframework.stereotype.Repository
 interface UserRepository : JpaRepository<User, Long> {
     fun findByFacebookId(facebookId: String): User?
     fun findByEmail(email: String): User?
-} 
+}

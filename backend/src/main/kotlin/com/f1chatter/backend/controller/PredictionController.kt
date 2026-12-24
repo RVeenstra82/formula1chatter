@@ -5,20 +5,28 @@ import com.f1chatter.backend.dto.LeaderboardEntryDto
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
 import com.f1chatter.backend.service.PredictionService
-import com.f1chatter.backend.util.F1SeasonUtils
+import com.f1chatter.backend.service.SeasonResolver
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.*
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/predictions")
 class PredictionController(
     private val predictionService: PredictionService,
-    private val authenticationHelper: AuthenticationHelper
+    private val authenticationHelper: AuthenticationHelper,
+    private val seasonResolver: SeasonResolver
 ) {
     @PostMapping("/{raceId}")
     fun savePrediction(
         @PathVariable raceId: String,
-        @RequestBody predictionDto: PredictionDto
+        @jakarta.validation.Valid @RequestBody predictionDto: PredictionDto
     ): ResponseEntity<Any> {
         return try {
             val userId = authenticationHelper.getAuthenticatedUserId()
@@ -34,6 +42,11 @@ class PredictionController(
         @PathVariable userId: Long,
         @PathVariable raceId: String
     ): ResponseEntity<PredictionDto> {
+        // A prediction is private until it is revealed: only its owner may read it.
+        if (authenticationHelper.getAuthenticatedUserId() != userId) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
+        }
+
         val prediction = predictionService.getUserPredictionForRace(userId, raceId)
         return if (prediction != null) {
             ResponseEntity.ok(prediction)
@@ -50,7 +63,7 @@ class PredictionController(
 
     @GetMapping("/leaderboard")
     fun getSeasonLeaderboard(@RequestParam(required = false) season: Int?): ResponseEntity<List<LeaderboardEntryDto>> {
-        val currentSeason = season ?: F1SeasonUtils.getCurrentSeason()
+        val currentSeason = season ?: seasonResolver.displaySeason()
         val leaderboard = predictionService.getSeasonLeaderboard(currentSeason)
         return ResponseEntity.ok(leaderboard)
     }
@@ -60,7 +73,7 @@ class PredictionController(
         @PathVariable userId: Long,
         @RequestParam(required = false) season: Int?
     ): ResponseEntity<Int> {
-        val currentSeason = season ?: F1SeasonUtils.getCurrentSeason()
+        val currentSeason = season ?: seasonResolver.displaySeason()
         val score = predictionService.getUserSeasonScore(userId, currentSeason)
         return ResponseEntity.ok(score)
     }

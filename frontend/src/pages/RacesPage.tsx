@@ -55,13 +55,13 @@ const RacesPage: React.FC = () => {
   }
 
   const today = new Date();
-  const upcomingRaces = allRaces.filter(race => new Date(race.date) >= today);
-  const pastRaces = allRaces.filter(race => new Date(race.date) < today);
+  const upcomingRaces = allRaces.filter((race) => new Date(race.date) >= today);
+  const pastRaces = allRaces.filter((race) => new Date(race.date) < today);
 
   // For the upcoming tab, separate the next race from the rest
   const featuredRace = showUpcoming && nextRace ? nextRace : null;
   const gridRaces = showUpcoming
-    ? upcomingRaces.filter(race => !featuredRace || race.id !== featuredRace.id)
+    ? upcomingRaces.filter((race) => !featuredRace || race.id !== featuredRace.id)
     : pastRaces;
 
   return (
@@ -97,12 +97,14 @@ const RacesPage: React.FC = () => {
             {showUpcoming ? t('races.noUpcomingScheduled') : t('races.noPastRaces')}
           </p>
         </div>
-      ) : gridRaces.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {gridRaces.map(race => (
-            <RaceCardCompact key={race.id} race={race} />
-          ))}
-        </div>
+      ) : (
+        gridRaces.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {gridRaces.map((race) => (
+              <RaceCardCompact key={race.id} race={race} />
+            ))}
+          </div>
+        )
       )}
     </div>
   );

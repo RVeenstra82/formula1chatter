@@ -58,7 +58,9 @@ const HomePage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 mb-8 sm:mb-12">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-white uppercase tracking-f1 racing-stripe">{t('races.nextRace')}</h2>
+          <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-white uppercase tracking-f1 racing-stripe">
+            {t('races.nextRace')}
+          </h2>
           {isLoadingRace ? (
             <div className="card animate-pulse min-h-[220px]">
               <div className="h-6 bg-f1-surface-elevated rounded w-3/4 mb-4"></div>
@@ -77,7 +79,9 @@ const HomePage: React.FC = () => {
         </div>
 
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-white uppercase tracking-f1 racing-stripe">{t('home.howItWorks')}</h2>
+          <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-white uppercase tracking-f1 racing-stripe">
+            {t('home.howItWorks')}
+          </h2>
           <div className="card space-y-4">
             <div className="flex items-start">
               <div className="bg-f1-red text-white rounded-full w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0 text-sm sm:text-base font-bold shadow-lg shadow-f1-red/30">

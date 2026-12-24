@@ -116,6 +116,12 @@ class SecurityConfigTest {
             .andExpect(status().isUnauthorized)
     }
 
+    @Test
+    fun `GET sprint-predictions-user requires authentication`() {
+        mockMvc.perform(get("/api/sprint-predictions/user/1/sprint-race/2026-1").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
+    }
+
     // ===== Endpoints that MUST be publicly accessible =====
 
     @Test
@@ -126,6 +132,8 @@ class SecurityConfigTest {
 
     @Test
     fun `GET races-next is publicly accessible`() {
+        // setup() seeds an upcoming race, so this must be a real 200 — a 404 here would
+        // mean the endpoint stopped resolving, which accepting 404 would hide.
         mockMvc.perform(get("/api/races/next").contextPath("/api"))
             .andExpect(status().isOk)
     }
@@ -143,8 +151,16 @@ class SecurityConfigTest {
     }
 
     @Test
-    fun `GET stats overview is publicly accessible`() {
+    fun `GET stats requires authentication`() {
+        // Stats expose player names and scores, so the API must gate them too,
+        // not just the page that renders them.
         mockMvc.perform(get("/api/stats/overview").contextPath("/api"))
-            .andExpect(status().isOk)
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `GET stats user-comparison requires authentication`() {
+        mockMvc.perform(get("/api/stats/user-comparison").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
     }
 }

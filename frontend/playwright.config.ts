@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
-  
+
   outputDir: '../screenshots/playwright',
 
   use: {
@@ -37,4 +37,4 @@ export default defineConfig({
     port: 5173,
     reuseExistingServer: !process.env.CI,
   },
-}); 
+});

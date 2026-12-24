@@ -5,4 +5,4 @@ data class LeaderboardEntryDto(
     val userName: String,
     val profilePictureUrl: String?,
     val totalScore: Int
-) 
+)

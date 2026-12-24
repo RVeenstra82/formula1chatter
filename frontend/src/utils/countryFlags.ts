@@ -54,15 +54,3 @@ export const getCountryCode = (country: string | null | undefined): string | nul
   if (!country) return null;
   return COUNTRY_CODES[country.trim().toLowerCase()] ?? null;
 };
-
-/**
- * Returns the flag emoji for a race country, or null when unknown.
- * Built from regional indicator symbols: 'NL' -> 🇳🇱
- */
-export const getCountryFlag = (country: string | null | undefined): string | null => {
-  const code = getCountryCode(country);
-  if (!code) return null;
-  return String.fromCodePoint(
-    ...code.split('').map((char) => 0x1f1e6 + char.charCodeAt(0) - 'A'.charCodeAt(0))
-  );
-};

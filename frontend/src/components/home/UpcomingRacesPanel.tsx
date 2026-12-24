@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Race } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { formatDateLocalized, hasRaceStarted } from '../../utils/timeUtils';
-import { getCountryFlag } from '../../utils/countryFlags';
+import CountryFlag from '../common/CountryFlag';
 
 interface UpcomingRacesPanelProps {
   races: Race[];
@@ -20,7 +20,6 @@ const UpcomingRacesPanel: React.FC<UpcomingRacesPanelProps> = ({ races }) => {
   return (
     <ul className="divide-y divide-f1-border/60">
       {races.map((race) => {
-        const flag = getCountryFlag(race.country);
         const started = hasRaceStarted(race.date, race.time);
 
         return (
@@ -28,13 +27,9 @@ const UpcomingRacesPanel: React.FC<UpcomingRacesPanelProps> = ({ races }) => {
             <span className="text-[11px] font-bold text-slate-500 tnum w-6 flex-shrink-0">
               R{race.round}
             </span>
-            {flag ? (
-              <span className="text-lg leading-none flex-shrink-0" aria-hidden="true">
-                {flag}
-              </span>
-            ) : (
-              <span className="w-[1.125rem] flex-shrink-0" />
-            )}
+            <span className="w-6 flex-shrink-0">
+              <CountryFlag country={race.country} className="w-6 h-4" />
+            </span>
             <span className="text-sm text-slate-300 font-body truncate flex-1 min-w-0">
               {race.raceName}
             </span>

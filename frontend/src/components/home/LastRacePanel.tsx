@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { PredictionResult, Race } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { getCountryFlag } from '../../utils/countryFlags';
+import CountryFlag from '../common/CountryFlag';
 
 interface LastRacePanelProps {
   race: Race;
@@ -21,7 +21,6 @@ const medalClass = (position: number): string => {
 const LastRacePanel: React.FC<LastRacePanelProps> = ({ race, results, userId, isLoading }) => {
   const { t } = useLanguage();
 
-  const flag = getCountryFlag(race.country);
   const sorted = [...results].sort((a, b) => b.score - a.score);
   const top3 = sorted.slice(0, 3);
   const userIndex = userId ? sorted.findIndex((r) => r.userId === userId) : -1;
@@ -36,11 +35,7 @@ const LastRacePanel: React.FC<LastRacePanelProps> = ({ race, results, userId, is
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         <div className="sm:w-56 flex-shrink-0">
           <div className="flex items-center gap-2">
-            {flag && (
-              <span className="text-xl leading-none" aria-hidden="true">
-                {flag}
-              </span>
-            )}
+            <CountryFlag country={race.country} className="w-6 h-4 flex-shrink-0" />
             <span className="text-sm font-bold text-white uppercase tracking-f1 truncate">
               {race.raceName}
             </span>

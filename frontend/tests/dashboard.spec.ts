@@ -34,6 +34,20 @@ test.describe('Dashboard home page', () => {
       await expect(main.getByText('42').first()).toBeVisible();
     });
 
+    test('shows the next race country as a flag image, not a text glyph', async ({ page }) => {
+      await page.goto('/');
+      await page.waitForLoadState('networkidle');
+
+      // upcomingRace is in Australia; the flag must be a real SVG with an
+      // accessible name, since nothing else on the panel names the country.
+      const flag = page.getByRole('img', { name: 'Australia' }).first();
+      await expect(flag).toBeVisible();
+      expect(await flag.evaluate((el) => el.tagName.toLowerCase())).toBe('svg');
+
+      const box = await flag.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThan(8);
+    });
+
     test('labels the standings when the season is over', async ({ page, api }) => {
       await api.stub('**/api/races/season-info', { season: 2026, isOffSeason: true });
 

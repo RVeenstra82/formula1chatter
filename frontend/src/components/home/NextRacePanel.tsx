@@ -9,7 +9,7 @@ import {
   hasRaceStarted,
   isLessThanOneHour,
 } from '../../utils/timeUtils';
-import { getCountryFlag } from '../../utils/countryFlags';
+import CountryFlag from '../common/CountryFlag';
 
 interface NextRacePanelProps {
   race: Race;
@@ -24,7 +24,6 @@ const NextRacePanel: React.FC<NextRacePanelProps> = ({ race }) => {
 
   const started = hasRaceStarted(race.date, race.time);
   const urgent = isLessThanOneHour(race.date, race.time);
-  const flag = getCountryFlag(race.country);
   const timeFormat = language === 'nl' ? 'HH:mm' : 'h:mm a';
 
   useEffect(() => {
@@ -38,11 +37,7 @@ const NextRacePanel: React.FC<NextRacePanelProps> = ({ race }) => {
   return (
     <div className="card-carbon">
       <div className="flex items-start gap-3">
-        {flag && (
-          <span className="text-3xl leading-none mt-0.5" aria-hidden="true">
-            {flag}
-          </span>
-        )}
+        <CountryFlag country={race.country} className="w-9 h-6 mt-1 flex-shrink-0" />
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-bold text-white uppercase tracking-f1 leading-tight">
             {race.raceName}

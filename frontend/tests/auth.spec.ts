@@ -76,18 +76,29 @@ test.describe('Logged-in users', () => {
 });
 
 test.describe('OAuth callback handling', () => {
-  test('consumes the token from the URL and scrubs the query string', async ({ page, api }) => {
+  test('consumes the token from the URL fragment and scrubs it', async ({ page, api }) => {
     await api.stub('**/api/auth/user', testUser);
     await api.stub('**/api/auth/status', { authenticated: true });
 
     const userParam = encodeURIComponent(JSON.stringify(testUser));
-    await page.goto(`/?token=callback-token&user=${userParam}`);
+    await page.goto(`/#token=callback-token&user=${userParam}`);
     await page.waitForLoadState('networkidle');
 
     expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBe('callback-token');
 
-    // The token must not linger in the URL, where it would reach browser
-    // history, server logs and any Referer header the page sends.
+    // The token must not linger in the address bar.
+    await expect(page).toHaveURL(url => !url.hash.includes('token'));
+  });
+
+  test('still accepts a query-string callback during rollout', async ({ page, api }) => {
+    await api.stub('**/api/auth/user', testUser);
+    await api.stub('**/api/auth/status', { authenticated: true });
+
+    const userParam = encodeURIComponent(JSON.stringify(testUser));
+    await page.goto(`/?token=legacy-token&user=${userParam}`);
+    await page.waitForLoadState('networkidle');
+
+    expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBe('legacy-token');
     await expect(page).toHaveURL(url => !url.search.includes('token'));
   });
 

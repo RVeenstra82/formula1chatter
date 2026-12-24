@@ -25,10 +25,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         setIsLoading(true);
 
-        // Check URL search parameters for OAuth callback data
-        const urlParams = new URLSearchParams(window.location.search);
-        const tokenParam = urlParams.get('token');
-        const userParam = urlParams.get('user');
+        // The backend returns the OAuth result in the URL fragment, which no
+        // browser sends to a server. The query string is still read so a
+        // frontend deploy that lands before the backend one keeps working;
+        // it can go once both sides are out.
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const queryParams = new URLSearchParams(window.location.search);
+        const tokenParam = hashParams.get('token') ?? queryParams.get('token');
+        const userParam = hashParams.get('user') ?? queryParams.get('user');
 
         if (tokenParam && userParam) {
           try {
@@ -44,7 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             localStorage.setItem('user', JSON.stringify(userData));
             setUser(userData);
 
-            // Clean up URL parameters
+            // Strip both the fragment and the query so the token does not sit
+            // in the address bar or get captured by a later history entry.
             window.history.replaceState({}, document.title, window.location.pathname);
             return;
           } catch (err) {

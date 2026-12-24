@@ -132,7 +132,12 @@ class AuthController(
             )
             val userJson = objectMapper.writeValueAsString(userMap)
             val encodedUserJson = URLEncoder.encode(userJson, StandardCharsets.UTF_8.toString())
-            val redirectUrl = "${frontendUrl}/?token=${jwtToken}&user=${encodedUserJson}"
+
+            // The token goes in the URL fragment, not the query string. A query
+            // string reaches browser history, server and CDN access logs, and
+            // the Referer header of every external request the landing page
+            // makes. Fragments are never sent to any server.
+            val redirectUrl = "${frontendUrl}/#token=${jwtToken}&user=${encodedUserJson}"
 
             return ResponseEntity.status(302)
                 .header("Location", redirectUrl)

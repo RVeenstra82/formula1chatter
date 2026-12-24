@@ -17,7 +17,7 @@ class SprintPredictionController(
     @PostMapping("/{sprintRaceId}")
     fun saveSprintPrediction(
         @PathVariable sprintRaceId: String,
-        @RequestBody predictionDto: SprintPredictionDto
+        @jakarta.validation.Valid @RequestBody predictionDto: SprintPredictionDto
     ): ResponseEntity<Any> {
         return try {
             val userId = authenticationHelper.getAuthenticatedUserId()

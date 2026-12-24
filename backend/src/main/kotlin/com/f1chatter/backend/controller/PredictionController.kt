@@ -20,7 +20,7 @@ class PredictionController(
     @PostMapping("/{raceId}")
     fun savePrediction(
         @PathVariable raceId: String,
-        @RequestBody predictionDto: PredictionDto
+        @jakarta.validation.Valid @RequestBody predictionDto: PredictionDto
     ): ResponseEntity<Any> {
         return try {
             val userId = authenticationHelper.getAuthenticatedUserId()

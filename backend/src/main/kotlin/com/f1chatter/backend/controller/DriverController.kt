@@ -15,8 +15,13 @@ import org.springframework.web.bind.annotation.RestController
 class DriverController(
     private val driverService: DriverService,
     private val openF1ApiService: OpenF1ApiService,
-    private val restTemplate: org.springframework.web.client.RestTemplate
+    private val restTemplate: org.springframework.web.client.RestTemplate,
+    private val environment: org.springframework.core.env.Environment
 ) {
+    private val isDevProfile: Boolean by lazy {
+        environment.activeProfiles.contains("dev")
+    }
+
     @GetMapping
     fun getAllDrivers(): ResponseEntity<List<DriverDto>> {
         val drivers = driverService.getAllDrivers()
@@ -33,8 +38,17 @@ class DriverController(
         }
     }
     
+    /**
+     * Maintenance trigger. Unauthenticated callers could otherwise start a loop
+     * over every driver against an external API, which is a free way to exhaust
+     * the instance. Production refreshes profile pictures through the scheduled
+     * sync and the UPDATE_PROFILE_PICTURES_ON_STARTUP flag instead.
+     */
     @PostMapping("/update-profile-pictures")
     fun updateDriverProfilePictures(): ResponseEntity<Map<String, String>> {
+        if (!isDevProfile) {
+            return ResponseEntity.status(404).build()
+        }
         return try {
             openF1ApiService.updateDriverProfilePictures()
             ResponseEntity.ok(mapOf("message" to "Driver profile pictures updated successfully"))
@@ -45,6 +59,9 @@ class DriverController(
     
     @GetMapping("/test-openf1-connection")
     fun testOpenF1Connection(): ResponseEntity<Map<String, Any>> {
+        if (!isDevProfile) {
+            return ResponseEntity.status(404).build()
+        }
         return try {
             // This is a simple test to check if we can connect to OpenF1 API
             val testUrl = "https://api.openf1.org/v1/drivers?limit=1"

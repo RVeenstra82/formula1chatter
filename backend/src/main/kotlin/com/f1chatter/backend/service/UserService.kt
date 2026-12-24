@@ -41,7 +41,7 @@ class UserService(
 
         val savedUser = userRepository.save(user)
 
-        logger.info { "User ${savedUser.name} (${savedUser.email})" }
+        logger.info { "OAuth login completed for user ${savedUser.id}" }
 
         return UserDto(
             id = savedUser.id!!,
@@ -55,7 +55,9 @@ class UserService(
         val user = userRepository.findByIdOrNull(id)
             ?: throw NoSuchElementException("User not found with id: $id")
 
-        logger.info { "User ${user.name} (${user.email})" }
+        // Log the id, never the name or email: this runs on every auth check
+        // and would otherwise write personal data into the logs continuously.
+        logger.debug { "Loaded user ${user.id}" }
 
         return UserDto(
             id = user.id!!,

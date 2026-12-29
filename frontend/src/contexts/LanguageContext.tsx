@@ -24,10 +24,9 @@ const translations: Record<Language, Record<string, string>> = {
     // Home page
     'home.title': 'Chatter Championship',
     'home.subtitle': 'Predict race results and compete with friends!',
-    'home.loginToStart': 'Login with Facebook to Start Predicting',
     'home.howItWorks': 'How It Works',
     'home.noUpcomingRaces': 'No upcoming races found.',
-    'home.step1': 'Login with your Facebook account to start participating',
+    'home.step1': 'Sign up with your email address, or log in with Facebook',
     'home.step2': 'Make predictions for upcoming races before they start',
     'home.step3': 'Earn points based on the accuracy of your predictions',
     'home.step4': 'Compete with friends and track your standings all season',
@@ -522,10 +521,9 @@ const translations: Record<Language, Record<string, string>> = {
     // Home page
     'home.title': 'Chatter Kampioenschap',
     'home.subtitle': 'Voorspel race-uitslagen en neem het op tegen je vrienden!',
-    'home.loginToStart': 'Log in met Facebook om te beginnen met voorspellen',
     'home.howItWorks': 'Hoe het werkt',
     'home.noUpcomingRaces': 'Geen aankomende races gevonden.',
-    'home.step1': 'Log in met je Facebook account om deel te nemen',
+    'home.step1': 'Maak een account met je e-mailadres, of log in met Facebook',
     'home.step2': 'Maak voorspellingen voor aankomende races voordat ze beginnen',
     'home.step3': 'Verdien punten op basis van de nauwkeurigheid van je voorspellingen',
     'home.step4': 'Neem het op tegen je vrienden en volg je positie gedurende het seizoen',

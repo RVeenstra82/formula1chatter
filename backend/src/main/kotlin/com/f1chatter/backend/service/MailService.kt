@@ -7,9 +7,13 @@ import org.springframework.core.env.Environment
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.springframework.stereotype.Service
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 /**
- * Sends the two transactional mails this app needs.
+ * Sends the transactional mail this app needs.
  *
  * Spring Boot only creates a [JavaMailSender] when `spring.mail.host` is set,
  * so an environment without SMTP configured (local development, the test
@@ -27,7 +31,14 @@ class MailService(
     @param:Value("\${app.mail.from:F1 Chatter <no-reply@f1chatter.local>}")
     private val fromAddress: String,
     @param:Value("\${app.frontend-url}")
-    private val frontendUrl: String
+    private val frontendUrl: String,
+    /**
+     * Deadlines are stored as UTC but read by people in one place, so the
+     * reminder prints a wall-clock time they recognise. Overridable for a
+     * group that sits elsewhere.
+     */
+    @param:Value("\${app.reminder.display-zone:Europe/Amsterdam}")
+    private val reminderDisplayZone: String
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -167,6 +178,68 @@ class MailService(
         )
     }
 
+    /**
+     * The nudge that goes out shortly before a prediction window shuts.
+     *
+     * Only ever sent to someone who has not predicted yet, so it never tells a
+     * player something they already know. [unsubscribeToken] belongs to this
+     * one mail and turns the whole series off — see
+     * [com.f1chatter.backend.model.AuthTokenType.REMINDER_UNSUBSCRIBE].
+     */
+    fun sendPredictionReminderEmail(
+        to: String,
+        name: String,
+        raceName: String,
+        isSprint: Boolean,
+        deadlineUtc: LocalDateTime,
+        predictionPath: String,
+        unsubscribeToken: String
+    ) {
+        val deadline = formatDeadline(deadlineUtc)
+        val link = "$frontendUrl$predictionPath"
+        val unsubscribeLink = "$frontendUrl/unsubscribe#token=$unsubscribeToken"
+        val whatNl = if (isSprint) "sprintvoorspelling" else "voorspelling"
+        val whatEn = if (isSprint) "sprint prediction" else "prediction"
+
+        send(
+            to = to,
+            subject = "Laatste kans: $raceName | Last chance: $raceName",
+            body = """
+                Hoi $name,
+
+                Je hebt nog geen $whatNl ingevuld voor $raceName.
+                Dat kan nog tot $deadline.
+
+                Invullen: $link
+
+                Geen zin meer in deze herinneringen? Zet ze hier uit:
+                $unsubscribeLink
+
+                ---
+
+                Hi $name,
+
+                You haven't entered a $whatEn for $raceName yet.
+                The window closes at $deadline.
+
+                Make your picks: $link
+
+                Rather not get these reminders? Turn them off here:
+                $unsubscribeLink
+            """.trimIndent()
+        )
+    }
+
+    /**
+     * Renders a UTC deadline as a wall-clock time, with the zone spelled out
+     * so a reader elsewhere is not quietly misled.
+     */
+    private fun formatDeadline(deadlineUtc: LocalDateTime): String {
+        val zone = ZoneId.of(reminderDisplayZone)
+        val local = deadlineUtc.atOffset(ZoneOffset.UTC).atZoneSameInstant(zone)
+        return "${DEADLINE_FORMAT.format(local)} (${zone.id})"
+    }
+
     private fun send(to: String, subject: String, body: String) {
         val mailSender = mailSenderProvider.ifAvailable
         if (mailSender == null) {
@@ -202,5 +275,10 @@ class MailService(
             // business sitting in a log file, so only the failure is recorded.
             logger.error { "No SMTP configured: '$subject' mail was NOT delivered. Set MAIL_HOST." }
         }
+    }
+
+    private companion object {
+        /** Numeric on purpose: one mail carries both languages. */
+        val DEADLINE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm")
     }
 }

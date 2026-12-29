@@ -1,15 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { apiClient, api } from '../api/client';
 import LoginButton from '../components/common/LoginButton';
-import type { LeaderboardEntry } from '../api/client';
+import type { EmailPreferences, LeaderboardEntry } from '../api/client';
 
 const ProfilePage: React.FC = () => {
   const { user, logout } = useAuth();
   const { t, language } = useLanguage();
+  const queryClient = useQueryClient();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -20,6 +21,26 @@ const ProfilePage: React.FC = () => {
     queryFn: () => api.getLeaderboard(),
     enabled: !!user,
   });
+
+  const {
+    data: preferences,
+    isLoading: isLoadingPreferences,
+    error: preferencesQueryError,
+  } = useQuery<EmailPreferences>({
+    queryKey: ['emailPreferences'],
+    queryFn: () => api.getEmailPreferences(),
+    enabled: !!user,
+  });
+
+  // Optimistic would be wrong here: the checkbox is the only feedback that the
+  // setting took, so it follows what the server confirmed.
+  const savePreferences = useMutation({
+    mutationFn: (next: EmailPreferences) => api.updateEmailPreferences(next),
+    onSuccess: (saved) => queryClient.setQueryData(['emailPreferences'], saved),
+  });
+
+  const preferencesError =
+    preferencesQueryError || savePreferences.error ? t('profile.preferencesFailed') : null;
 
   const userRanking = useMemo(() => {
     if (!user || leaderboard.length === 0) return null;
@@ -135,6 +156,33 @@ const ProfilePage: React.FC = () => {
               <p className="text-slate-500 text-sm mt-1">{t('profile.noRankingDescription')}</p>
             </div>
           )}
+        </div>
+
+        {/* Email notifications */}
+        <div className="card p-6 mb-6">
+          <h2 className="text-lg font-semibold text-white mb-2">{t('profile.notifications')}</h2>
+
+          {preferencesError && (
+            <div className="mb-4 p-3 rounded-md bg-red-950/50 border border-red-500/30 text-red-400 text-sm">
+              {preferencesError}
+            </div>
+          )}
+
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              className="mt-1 h-4 w-4 accent-f1-red"
+              checked={preferences?.raceReminderEmails ?? false}
+              disabled={isLoadingPreferences || savePreferences.isPending}
+              onChange={(e) => savePreferences.mutate({ raceReminderEmails: e.target.checked })}
+            />
+            <span>
+              <span className="block text-white">{t('profile.raceReminders')}</span>
+              <span className="block text-sm text-slate-400">
+                {t('profile.raceRemindersDescription')}
+              </span>
+            </span>
+          </label>
         </div>
 
         {/* Account */}

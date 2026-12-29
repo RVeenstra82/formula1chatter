@@ -31,13 +31,16 @@ class AuthTokenService(
     /**
      * Creates a token for [user] and returns the raw value to put in a mail.
      *
-     * Any earlier token of the same kind is dropped first: a user should have
-     * at most one live link, so sending a new one invalidates the old.
+     * For sign-in links any earlier token of the same kind is dropped first: a
+     * user should have at most one live link, so sending a new one invalidates
+     * the old. See [replacesPrevious] for the exception.
      */
     @Transactional
     fun issue(user: User, type: AuthTokenType): String {
         val userId = checkNotNull(user.id) { "Cannot issue a token for an unsaved user" }
-        authTokenRepository.deleteByUserIdAndType(userId, type)
+        if (replacesPrevious(type)) {
+            authTokenRepository.deleteByUserIdAndType(userId, type)
+        }
 
         val rawToken = generateRawToken()
         authTokenRepository.save(
@@ -108,6 +111,20 @@ class AuthTokenService(
     private fun lifetimeOf(type: AuthTokenType): Duration = when (type) {
         AuthTokenType.EMAIL_VERIFICATION -> VERIFICATION_LIFETIME
         AuthTokenType.PASSWORD_RESET -> RESET_LIFETIME
+        AuthTokenType.REMINDER_UNSUBSCRIBE -> UNSUBSCRIBE_LIFETIME
+    }
+
+    /**
+     * Whether issuing a token of this kind invalidates the previous one.
+     *
+     * A reminder goes out before every race, and the unsubscribe link in each
+     * one has to keep working: people act on the mail still sitting in their
+     * inbox, which is rarely the newest one. Sign-in links are the opposite —
+     * there should only ever be one live at a time.
+     */
+    private fun replacesPrevious(type: AuthTokenType): Boolean = when (type) {
+        AuthTokenType.EMAIL_VERIFICATION, AuthTokenType.PASSWORD_RESET -> true
+        AuthTokenType.REMINDER_UNSUBSCRIBE -> false
     }
 
     private companion object {
@@ -121,6 +138,13 @@ class AuthTokenService(
          * user is expected to click it straight away.
          */
         val RESET_LIFETIME: Duration = Duration.ofHours(1)
+
+        /**
+         * An unsubscribe link should still work when somebody digs up a mail
+         * from earlier in the season, so it outlives one. It is not a way into
+         * the account, which is why a long life is acceptable here.
+         */
+        val UNSUBSCRIBE_LIFETIME: Duration = Duration.ofDays(400)
 
         val RETENTION_GRACE: Duration = Duration.ofDays(1)
     }

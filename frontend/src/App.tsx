@@ -25,6 +25,7 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 
 // Create a client
 const queryClient = new QueryClient({
@@ -85,6 +86,7 @@ function App() {
                     <Route path="/verify-email" element={<VerifyEmailPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
+                    <Route path="/unsubscribe" element={<UnsubscribePage />} />
                     <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                     <Route path="/data-deletion" element={<DataDeletion />} />
                     <Route path="/donate" element={<DonatePage />} />

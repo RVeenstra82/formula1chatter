@@ -24,4 +24,8 @@ interface SprintPredictionRepository : JpaRepository<SprintPrediction, Long> {
 
     @Query("SELECT sp FROM SprintPrediction sp WHERE sp.sprintRace.season = :season")
     fun findBySeason(season: Int): List<SprintPrediction>
+
+    /** Who already predicted this sprint — the reminder skips exactly these people. */
+    @Query("SELECT sp.user.id FROM SprintPrediction sp WHERE sp.sprintRace.id = :sprintRaceId")
+    fun findUserIdsBySprintRaceId(sprintRaceId: String): List<Long>
 }

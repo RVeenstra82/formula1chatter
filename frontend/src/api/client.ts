@@ -64,6 +64,11 @@ export interface MessageResponse {
   message: string;
 }
 
+/** Which mail the account wants. Mirrors the backend's EmailPreferencesDto. */
+export interface EmailPreferences {
+  raceReminderEmails: boolean;
+}
+
 /**
  * Stable identifiers the backend returns alongside the English message, so the
  * UI can show a translated text without matching on prose.
@@ -319,6 +324,26 @@ export const api = {
 
   resetPassword: async (token: string, password: string): Promise<MessageResponse> => {
     const response = await apiClient.post('/auth/reset-password', { token, password });
+    return response.data;
+  },
+
+  // Email preferences
+  //
+  // unsubscribeReminders is a POST, not a GET, even though it is reached from
+  // a link: mail scanners follow links, and a GET that changes a setting would
+  // let one unsubscribe the reader on their behalf.
+  unsubscribeReminders: async (token: string): Promise<MessageResponse> => {
+    const response = await apiClient.post('/auth/unsubscribe-reminders', { token });
+    return response.data;
+  },
+
+  getEmailPreferences: async (): Promise<EmailPreferences> => {
+    const response = await apiClient.get('/users/me/preferences');
+    return response.data;
+  },
+
+  updateEmailPreferences: async (prefs: EmailPreferences): Promise<EmailPreferences> => {
+    const response = await apiClient.put('/users/me/preferences', prefs);
     return response.data;
   },
 

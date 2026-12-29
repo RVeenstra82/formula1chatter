@@ -3,6 +3,7 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.model.User
 import com.f1chatter.backend.repository.AuthTokenRepository
 import com.f1chatter.backend.repository.PredictionRepository
+import com.f1chatter.backend.repository.SentReminderRepository
 import com.f1chatter.backend.repository.UserRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -24,6 +25,7 @@ class UserServiceTest {
     private lateinit var userRepository: UserRepository
     private lateinit var predictionRepository: PredictionRepository
     private lateinit var authTokenRepository: AuthTokenRepository
+    private lateinit var sentReminderRepository: SentReminderRepository
     private lateinit var userService: UserService
 
     @BeforeEach
@@ -31,7 +33,13 @@ class UserServiceTest {
         userRepository = mockk()
         predictionRepository = mockk()
         authTokenRepository = mockk(relaxed = true)
-        userService = UserService(userRepository, predictionRepository, authTokenRepository)
+        sentReminderRepository = mockk(relaxed = true)
+        userService = UserService(
+            userRepository,
+            predictionRepository,
+            authTokenRepository,
+            sentReminderRepository
+        )
         mockkStatic("org.springframework.data.repository.CrudRepositoryExtensionsKt")
     }
 

@@ -354,6 +354,22 @@ const translations: Record<Language, Record<string, string>> = {
     'profile.copyPasteDisabled': 'Copy-paste is disabled for this field.',
     'profile.confirmDelete': 'Confirm deletion',
     'profile.deleting': 'Deleting...',
+    'profile.notifications': 'Email notifications',
+    'profile.raceReminders': 'Remind me before a deadline',
+    'profile.raceRemindersDescription':
+      'A single email a few hours before predictions close, only if you have not entered one yet.',
+    'profile.preferencesFailed': 'Could not save your notification setting. Try again.',
+
+    // Unsubscribe
+    'unsubscribe.title': 'Reminder emails',
+    'unsubscribe.confirm': 'Turn off the reminder before a prediction deadline?',
+    'unsubscribe.submit': 'Turn off reminders',
+    'unsubscribe.submitting': 'Turning off...',
+    'unsubscribe.success': 'Done. You will no longer receive prediction reminders.',
+    'unsubscribe.reEnableHint': 'You can switch them back on any time from your profile.',
+    'unsubscribe.useProfile':
+      'This link is invalid or has expired. You can also change the setting on your profile page.',
+    'unsubscribe.toProfile': 'Go to my profile',
 
     // Nav
     'nav.loginWithFacebook': 'Login with Facebook',
@@ -839,6 +855,22 @@ const translations: Record<Language, Record<string, string>> = {
     'profile.copyPasteDisabled': 'Kopieer-plakken is uitgeschakeld voor dit veld.',
     'profile.confirmDelete': 'Bevestig verwijderen',
     'profile.deleting': 'Verwijderen...',
+    'profile.notifications': 'E-mailmeldingen',
+    'profile.raceReminders': 'Herinner me voor een deadline',
+    'profile.raceRemindersDescription':
+      'Eén e-mail een paar uur voordat de voorspellingen sluiten, alleen als je er nog geen hebt ingevuld.',
+    'profile.preferencesFailed': 'Instelling kon niet worden opgeslagen. Probeer het opnieuw.',
+
+    // Unsubscribe
+    'unsubscribe.title': 'Herinneringsmails',
+    'unsubscribe.confirm': 'De herinnering voor een voorspel-deadline uitzetten?',
+    'unsubscribe.submit': 'Herinneringen uitzetten',
+    'unsubscribe.submitting': 'Uitzetten...',
+    'unsubscribe.success': 'Gelukt. Je ontvangt geen herinneringen meer.',
+    'unsubscribe.reEnableHint': 'Je kunt ze altijd weer aanzetten via je profiel.',
+    'unsubscribe.useProfile':
+      'Deze link is ongeldig of verlopen. Je kunt de instelling ook op je profielpagina wijzigen.',
+    'unsubscribe.toProfile': 'Naar mijn profiel',
 
     // Nav
     'nav.loginWithFacebook': 'Inloggen met Facebook',

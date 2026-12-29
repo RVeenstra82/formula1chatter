@@ -51,6 +51,18 @@ app:
     # Must be an address on a domain whose SPF/DKIM records point at the SMTP
     # provider, or the mail lands in spam.
     from: "${MAIL_FROM:F1 Chatter <no-reply@f1chatter.local>}"
+  reminder:
+    # How long before a prediction deadline the nudge goes out. The job sweeps
+    # every 15 minutes and mails for any deadline that is now inside this
+    # window, so a run missed while the backend was asleep still produces a
+    # late reminder instead of none at all.
+    lead-time-hours: ${REMINDER_LEAD_TIME_HOURS:3}
+    # The mail prints the deadline as wall-clock time in this zone, labelled,
+    # because the database stores it in UTC and nobody reads a deadline in UTC.
+    display-zone: ${REMINDER_DISPLAY_ZONE:Europe/Amsterdam}
+    # Off until the sprint form on the prediction page actually submits —
+    # today it is a stub, so the mail would point at a form that cannot save.
+    sprint-enabled: ${REMINDER_SPRINT_ENABLED:false}
   cors:
     # Single source of truth for CORS; overridable per environment.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:8090}

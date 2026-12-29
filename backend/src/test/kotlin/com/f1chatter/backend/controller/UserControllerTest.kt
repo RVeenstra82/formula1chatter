@@ -1,6 +1,7 @@
 package com.f1chatter.backend.controller
 
 import com.f1chatter.backend.config.SecurityConfig
+import com.f1chatter.backend.service.EmailPreferenceService
 import com.f1chatter.backend.service.JwtService
 import com.f1chatter.backend.service.UserService
 import org.junit.jupiter.api.Test
@@ -22,6 +23,9 @@ class UserControllerTest {
 
     @MockitoBean
     private lateinit var userService: UserService
+
+    @MockitoBean
+    private lateinit var emailPreferenceService: EmailPreferenceService
 
     @MockitoBean
     private lateinit var jwtService: JwtService

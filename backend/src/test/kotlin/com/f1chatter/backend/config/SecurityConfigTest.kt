@@ -72,6 +72,21 @@ class SecurityConfigTest {
     }
 
     @Test
+    fun `GET users-me-preferences requires authentication`() {
+        mockMvc.perform(get("/api/users/me/preferences").contextPath("/api"))
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `PUT users-me-preferences requires authentication`() {
+        mockMvc.perform(
+            put("/api/users/me/preferences").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"raceReminderEmails": false}""")
+        ).andExpect(status().isUnauthorized)
+    }
+
+    @Test
     fun `GET auth-user requires authentication`() {
         mockMvc.perform(get("/api/auth/user").contextPath("/api"))
             .andExpect(status().isUnauthorized)
@@ -160,6 +175,19 @@ class SecurityConfigTest {
         // the filter chain, without creating an account as a side effect.
         mockMvc.perform(
             post("/api/auth/register").contextPath("/api")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+        )
+            .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `POST auth unsubscribe-reminders is reachable without authentication`() {
+        // Stopping reminder mail has to work straight from the inbox. An empty
+        // body proves the request reached the controller rather than the
+        // filter chain, without consuming a real token.
+        mockMvc.perform(
+            post("/api/auth/unsubscribe-reminders").contextPath("/api")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}")
         )

@@ -4,6 +4,7 @@ import com.f1chatter.backend.dto.UserDto
 import com.f1chatter.backend.model.User
 import com.f1chatter.backend.repository.AuthTokenRepository
 import com.f1chatter.backend.repository.PredictionRepository
+import com.f1chatter.backend.repository.SentReminderRepository
 import com.f1chatter.backend.repository.UserRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.data.repository.findByIdOrNull
@@ -17,7 +18,8 @@ import java.util.NoSuchElementException
 class UserService(
     private val userRepository: UserRepository,
     private val predictionRepository: PredictionRepository,
-    private val authTokenRepository: AuthTokenRepository
+    private val authTokenRepository: AuthTokenRepository,
+    private val sentReminderRepository: SentReminderRepository
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -125,6 +127,9 @@ class UserService(
         // user row that is about to disappear, and they are personal data in
         // their own right (AVG art. 17).
         authTokenRepository.deleteByUserId(userId)
+        // The reminder markers point at this user row too, and would hold the
+        // delete back on their foreign key.
+        sentReminderRepository.deleteByUserId(userId)
         // Finally delete the user
         userRepository.delete(user)
     }

@@ -158,20 +158,49 @@ start that causes, a sleeping JVM means the `@Scheduled` jobs in `DataSyncServic
 `SeasonManagementService` never run — so race results stop being processed and scores stop
 updating.
 
-`.github/workflows/keep-alive.yml` pings `/api/health` every 10 minutes to prevent this. The
-endpoint touches no database, so Neon can still suspend between real requests.
+The ping that prevents this comes from **UptimeRobot**, not from GitHub Actions. Both are
+described below, because the repository still carries the workflow as a backstop.
 
-**Setup:** add a repository variable `BACKEND_URL` (Settings → Secrets and variables → Actions →
-Variables) pointing at your Render URL, e.g. `https://formula1chatter-1s2r.onrender.com`. Without it the
-workflow falls back to that same default.
+### UptimeRobot (the one that actually keeps it awake)
 
-**Caveats:**
-- 10-minute pings keep the service running ~744 hours in a 31-day month, just inside Render's 750
-  free instance-hours per workspace. A second free web service in the same workspace would exceed
-  it — narrow the cron schedule if that happens.
-- GitHub disables scheduled workflows in repositories with no activity for 60 days, and queues
-  cron runs on a best-effort basis. For a hard guarantee, point an external pinger such as
-  [cron-job.org](https://cron-job.org) at the same URL instead.
+A free UptimeRobot account allows 50 monitors at a 5-minute interval, and — unlike GitHub's
+cron — it really does fire on schedule.
+
+1. Create an account at [uptimerobot.com](https://uptimerobot.com) and confirm the address.
+2. **+ New monitor**, with:
+   - **Monitor type:** HTTP(s)
+   - **Friendly name:** `formula1chatter backend`
+   - **URL:** `https://formula1chatter-1s2r.onrender.com/api/health`
+   - **Monitoring interval:** 5 minutes
+   - **Monitor timeout:** 60 seconds — a cold start can take 40 seconds or more, and the
+     default 30 would report a false outage every time the service had gone to sleep.
+3. Under **Select alert contacts to notify**, tick your email address. You then also hear about
+   a real outage, not just about the service dozing off.
+4. Save. The first check runs straight away; the monitor should go green within a minute.
+
+Point it at `/api/health` and nothing else. That endpoint touches no database, so Neon's
+compute can still suspend between real requests — a monitor hitting `/api/races/next` every
+five minutes would keep the database awake too and burn through the Neon free tier.
+
+### GitHub Actions (backstop only)
+
+`.github/workflows/keep-alive.yml` pings the same endpoint. Its schedule says every 10
+minutes, but GitHub treats `schedule` as best-effort and drops most runs on a free runner.
+Measured over 28–29 December 2026: **4 runs in two days instead of ~288**, with gaps of 7 to
+10 hours. During one of those gaps the service was measurably asleep — a request timed out
+after 90 seconds, the retry took 36.
+
+So treat it as a free extra chance, not as the mechanism. Add a repository variable
+`BACKEND_URL` (Settings → Secrets and variables → Actions → Variables) pointing at your Render
+URL; without it the workflow falls back to the same default.
+
+### Instance hours
+
+Keeping the service up around the clock costs ~744 hours in a 31-day month, just inside
+Render's 750 free instance-hours **per workspace**. A second free web service in the same
+workspace blows that budget. If that happens, pause the UptimeRobot monitor outside race
+weekends rather than lowering its interval — a longer interval lets the service sleep without
+saving hours worth having.
 
 **Before deploying the email sign-in release**, run
 `backend/db/2026-12-24-email-auth.sql` against the existing database. Hibernate

@@ -23,15 +23,24 @@ class OpenF1ApiService(
     private val driverRepository: DriverRepository,
     private val restTemplate: RestTemplate,
     private val openF1HttpClient: OpenF1HttpClient,
-    @param:Value("\${openf1.api.rate-limit.delay-between-drivers-ms:500}")
-    private val delayBetweenDriversMs: Long = DEFAULT_DELAY_BETWEEN_DRIVERS_MS,
-    @param:Value("\${openf1.api.rate-limit.delay-between-calls-ms:200}")
-    private val delayBetweenCallsMs: Long = DEFAULT_DELAY_BETWEEN_CALLS_MS,
+    @param:Value("\${openf1.api.rate-limit.requests-per-minute:30}")
+    private val requestsPerMinute: Int = DEFAULT_REQUESTS_PER_MINUTE,
     @param:Value("\${openf1.api.rate-limit.max-errors-before-stop:5}")
     private val maxErrorsBeforeStop: Int = DEFAULT_MAX_ERRORS_BEFORE_STOP
 ) {
     private val logger = KotlinLogging.logger {}
     private val baseUrl = "https://api.openf1.org/v1"
+
+    /**
+     * OpenF1 allows 30 requests a minute and answers 429 once you pass it. The old pacing —
+     * 200 ms between a driver's lookups, 500 ms between drivers — worked out at roughly 85 a
+     * minute, so a full walk ran out of budget after half a dozen drivers and every lookup
+     * after that failed.
+     */
+    private val minRequestIntervalMs: Long =
+        if (requestsPerMinute > 0) MILLIS_PER_MINUTE / requestsPerMinute else 0L
+
+    private var lastPacedRequestAtMs = 0L
 
     /**
      * The reachability probe. `session_key=latest` always resolves to exactly one session,
@@ -41,10 +50,14 @@ class OpenF1ApiService(
     private val healthCheckUrl = "$baseUrl/sessions?session_key=latest"
 
     /**
-     * Updates profile pictures for all drivers using OpenF1 API
+     * Stores a headshot URL on every driver that has none.
+     *
+     * @param force ask OpenF1 again for drivers whose picture we already hold. Off by
+     *   default: the stored URL is the whole point of storing it, and a full walk costs
+     *   more requests than OpenF1's minute budget allows.
      */
-    fun updateDriverProfilePictures() {
-        logger.info { "Starting to update driver profile pictures from OpenF1 API" }
+    fun updateDriverProfilePictures(force: Boolean = false) {
+        logger.info { "Starting to update driver profile pictures from OpenF1 API (force=$force)" }
 
         // Test API connection first
         if (!testApiConnection()) {
@@ -54,18 +67,15 @@ class OpenF1ApiService(
             return
         }
 
-        val drivers = driverRepository.findAll()
+        val allDrivers = driverRepository.findAll()
+        val drivers = if (force) allDrivers else allDrivers.filter { it.profilePictureUrl.isNullOrBlank() }
+        val alreadyHeld = allDrivers.size - drivers.size
         var updatedCount = 0
         var skippedCount = 0
         var errorCount = 0
 
-        for ((index, driver) in drivers.withIndex()) {
+        for (driver in drivers) {
             try {
-                // Add longer delay between drivers to avoid rate limiting
-                if (index > 0) {
-                    Thread.sleep(delayBetweenDriversMs)
-                }
-
                 val headshotUrl = fetchDriverHeadshotUrl(driver)
                 if (headshotUrl != null && headshotUrl != driver.profilePictureUrl) {
                     driver.profilePictureUrl = headshotUrl
@@ -94,8 +104,25 @@ class OpenF1ApiService(
 
         logger.info {
             "Completed updating driver profile pictures. Updated $updatedCount drivers, " +
-                "skipped $skippedCount drivers, errors: $errorCount"
+                "no headshot for $skippedCount drivers, already held for $alreadyHeld, errors: $errorCount"
         }
+    }
+
+    /**
+     * Spaces out the headshot lookups so a full walk stays inside OpenF1's minute budget.
+     *
+     * Only the bulk walk goes through here. The race-day driver lookup sits on a request
+     * thread, where a wait of a second or two would be felt by whoever is opening the page,
+     * and it makes a single call rather than three per driver.
+     */
+    @Synchronized
+    private fun pacedRequest(url: String): List<*>? {
+        val waitMs = lastPacedRequestAtMs + minRequestIntervalMs - System.currentTimeMillis()
+        if (waitMs > 0) {
+            Thread.sleep(waitMs)
+        }
+        lastPacedRequestAtMs = System.currentTimeMillis()
+        return makeApiRequest(url, List::class.java)
     }
 
     /**
@@ -132,18 +159,15 @@ class OpenF1ApiService(
             "?first_name=${driver.givenName.urlEncoded()}&last_name=${driver.familyName.urlEncoded()}"
         logger.debug { "Searching for driver by name: ${driver.givenName} ${driver.familyName}" }
 
-        return makeApiRequest(url, List::class.java)
+        return pacedRequest(url)
             ?.firstOrNull()
             .headshotUrl()
             ?.also { logger.debug { "Found headshot URL for ${driver.familyName} by name: $it" } }
     }
 
     private fun headshotByLastName(driver: Driver): String? {
-        // Add delay between API calls for the same driver
-        Thread.sleep(delayBetweenCallsMs)
-
         logger.debug { "Searching for driver by last name only: ${driver.familyName}" }
-        val response = makeApiRequest("$baseUrl/drivers?last_name=${driver.familyName.urlEncoded()}", List::class.java)
+        val response = pacedRequest("$baseUrl/drivers?last_name=${driver.familyName.urlEncoded()}")
 
         // Find the best match by comparing first names
         return response
@@ -157,7 +181,7 @@ class OpenF1ApiService(
         val driverNumber = driver.permanentNumber?.toIntOrNull() ?: return null
 
         logger.debug { "Fallback: searching for driver by permanent number: $driverNumber" }
-        return makeApiRequest("$baseUrl/drivers?driver_number=$driverNumber", List::class.java)
+        return pacedRequest("$baseUrl/drivers?driver_number=$driverNumber")
             ?.firstOrNull()
             .headshotUrl()
             ?.also { logger.debug { "Found headshot URL for ${driver.familyName} by permanent number: $it" } }
@@ -420,8 +444,10 @@ class OpenF1ApiService(
     }
 
     private companion object {
-        const val DEFAULT_DELAY_BETWEEN_DRIVERS_MS = 500L
-        const val DEFAULT_DELAY_BETWEEN_CALLS_MS = 200L
+        const val MILLIS_PER_MINUTE = 60_000L
+
+        /** OpenF1's documented ceiling, quoted back in its own 429 body. */
+        const val DEFAULT_REQUESTS_PER_MINUTE = 30
         const val DEFAULT_MAX_ERRORS_BEFORE_STOP = 5
 
         /** OpenF1 broadcast names fall back to a three-letter code. */

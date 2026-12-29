@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.client.RestTemplate
 
@@ -52,12 +53,15 @@ class DriverController(
      * sync and the UPDATE_PROFILE_PICTURES_ON_STARTUP flag instead.
      */
     @PostMapping("/update-profile-pictures")
-    fun updateDriverProfilePictures(): ResponseEntity<Map<String, String>> {
+    fun updateDriverProfilePictures(
+        /** Ask OpenF1 again for pictures we already hold; otherwise only the gaps are filled. */
+        @RequestParam(required = false, defaultValue = "false") force: Boolean
+    ): ResponseEntity<Map<String, String>> {
         if (!isDevProfile) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
         }
         return try {
-            openF1ApiService.updateDriverProfilePictures()
+            openF1ApiService.updateDriverProfilePictures(force)
             ResponseEntity.ok(mapOf("message" to "Driver profile pictures updated successfully"))
         } catch (e: Exception) {
             logger.error(e) { "Failed to update driver profile pictures" }
@@ -71,8 +75,11 @@ class DriverController(
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
         }
         return try {
-            // This is a simple test to check if we can connect to OpenF1 API
-            val testUrl = "https://api.openf1.org/v1/drivers?limit=1"
+            // `session_key=latest` always resolves to exactly one session. OpenF1 reports an
+            // empty result set as a 404, so a probe that can come back empty reads as an
+            // outage — which is exactly what the old `?limit=1` probe did on every call,
+            // since OpenF1 has no `limit` parameter and matched it against no driver.
+            val testUrl = "https://api.openf1.org/v1/sessions?session_key=latest"
             val response = restTemplate.getForObject(testUrl, List::class.java)
 
             if (response != null) {

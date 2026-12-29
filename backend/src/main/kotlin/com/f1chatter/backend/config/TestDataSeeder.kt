@@ -21,6 +21,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.context.ApplicationListener
 import org.springframework.context.annotation.Profile
 import org.springframework.core.env.Environment
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -142,8 +143,9 @@ class TestDataSeeder(
         seedDrivers(constructors)
         val races = seedRaces()
         val sprintRaces = seedSprintRaces(races)
-        val users = seedUsers()
-        seedTestUser()
+        // The test user predicts alongside the rest: signed in as them, you want to see
+        // your own scores and your own line in the championship graph.
+        val users = seedUsers() + seedTestUser()
         seedPredictions(users, races)
         seedSprintPredictions(users, sprintRaces)
 
@@ -394,13 +396,20 @@ class TestDataSeeder(
      * failed on the foreign key from `predictions` to `users`. Its id is fixed at 0, which an
      * identity column will not accept through JPA, so insert it directly.
      */
-    private fun seedTestUser() {
+    private fun seedTestUser(): User {
         val template = User.TEST_USER
+        val testUserId = checkNotNull(template.id) { "User.TEST_USER must carry a fixed id" }
         val saved = userRepository.save(template.copy(id = null))
 
         // Re-key rather than insert by hand, so the row keeps whatever columns the entity
         // gains later without this seeder having to know about them.
-        jdbcTemplate.update("UPDATE users SET id = ? WHERE id = ?", template.id, saved.id)
+        jdbcTemplate.update("UPDATE users SET id = ? WHERE id = ?", testUserId, saved.id)
+
+        // Re-read: the instance above still carries the generated id, and a prediction
+        // pointing at that id would fail the foreign key now the row has moved to 0.
+        return checkNotNull(userRepository.findByIdOrNull(testUserId)) {
+            "Test user row disappeared after re-keying"
+        }
     }
 
     /**

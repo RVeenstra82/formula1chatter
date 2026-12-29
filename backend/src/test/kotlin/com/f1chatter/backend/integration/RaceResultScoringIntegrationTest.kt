@@ -349,6 +349,115 @@ class RaceResultScoringIntegrationTest {
     }
 
     @Nested
+    inner class SeasonProgress {
+
+        @Test
+        fun `reports the standings after each completed race`() {
+            val round1 = createRace(
+                id = "2026-1",
+                round = 1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val round2 = createRace(
+                id = "2026-2",
+                round = 2,
+                completed = true,
+                first = "norris",
+                second = "verstappen",
+                third = "leclerc"
+            )
+
+            // Alice takes the podium both times; Bob only gets third right in round 2.
+            createPrediction(alice, round1, "verstappen", "norris", "leclerc")
+            createPrediction(alice, round2, "norris", "verstappen", "leclerc")
+            createPrediction(bob, round1, "leclerc", "leclerc", "norris")
+            createPrediction(bob, round2, "leclerc", "leclerc", "leclerc")
+
+            predictionService.calculateScores("2026-1")
+            predictionService.calculateScores("2026-2")
+
+            val progress = predictionService.getSeasonProgress(2026)
+
+            assertThat(progress.rounds.map { it.round }).containsExactly(1, 2)
+            assertThat(progress.players.map { it.userName }).containsExactly("Alice", "Bob")
+            // Alice: 9 per race, so 9 then 18. Bob: nothing, then third place only.
+            assertThat(progress.players.first().cumulativePoints).containsExactly(9, 18)
+            assertThat(progress.players.last().cumulativePoints).containsExactly(0, 1)
+        }
+
+        @Test
+        fun `carries a total across a race the player skipped`() {
+            // A missed race must flatten the line, not break it.
+            val round1 = createRace(
+                id = "2026-1",
+                round = 1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            createRace(
+                id = "2026-2",
+                round = 2,
+                completed = true,
+                first = "norris",
+                second = "verstappen",
+                third = "leclerc"
+            )
+
+            createPrediction(alice, round1, "verstappen", "norris", "leclerc")
+            predictionService.calculateScores("2026-1")
+            predictionService.calculateScores("2026-2")
+
+            val progress = predictionService.getSeasonProgress(2026)
+
+            assertThat(progress.rounds).hasSize(2)
+            assertThat(progress.players.single().cumulativePoints).containsExactly(9, 9)
+        }
+
+        @Test
+        fun `is empty before the first race has run`() {
+            createRace(id = "2026-1", round = 1, completed = false)
+
+            val progress = predictionService.getSeasonProgress(2026)
+
+            assertThat(progress.rounds).isEmpty()
+            assertThat(progress.players).isEmpty()
+        }
+
+        @Test
+        fun `shows the same field as the leaderboard, in the same order`() {
+            // Bob only predicted the race still to come. He stands on the leaderboard with
+            // nothing scored, so the graph has to show him too - as a flat line at zero.
+            val finished = createRace(
+                id = "2026-1",
+                round = 1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val upcoming = createRace("2026-2", 2, completed = false)
+
+            createPrediction(alice, finished, "verstappen", "norris", "leclerc")
+            predictionService.calculateScores("2026-1")
+            createPrediction(bob, upcoming, "norris", "verstappen", "leclerc")
+
+            val progress = predictionService.getSeasonProgress(2026)
+            val leaderboard = predictionService.getSeasonLeaderboard(2026)
+
+            assertThat(progress.players.map { it.userName })
+                .isEqualTo(leaderboard.map { it.userName })
+            assertThat(progress.rounds.map { it.round }).containsExactly(1)
+            assertThat(progress.players.map { it.cumulativePoints })
+                .containsExactly(listOf(9), listOf(0))
+        }
+    }
+
+    @Nested
     inner class SprintRaceScoring {
 
         private fun createSprint(

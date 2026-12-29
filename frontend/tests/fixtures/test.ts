@@ -5,6 +5,7 @@ import {
   drivers,
   leaderboard,
   raceResults,
+  seasonProgress,
   sprintRace,
   statsOverview,
   upcomingRace,
@@ -131,6 +132,10 @@ export const test = base.extend<Fixtures & WorkerOptions>({
         await api.stub('**/api/drivers/active/*', drivers);
         await api.stub('**/api/sprint-races/current-season', [sprintRace]);
         await api.stub('**/api/sprint-races/upcoming', []);
+        // Playwright gives the last matching route the win, and `*` does not cross a `/`,
+        // so `leaderboard*` leaves `leaderboard/history` alone. Widen either glob to `**`
+        // and the leaderboard stub silently swallows the history one.
+        await api.stub('**/api/predictions/leaderboard/history*', seasonProgress);
         await api.stub('**/api/predictions/leaderboard*', leaderboard);
         // The dashboard asks whether you already predicted the next race; the
         // real API answers 404 when you have not.

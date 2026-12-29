@@ -2,15 +2,22 @@ import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
-import type { LeaderboardEntry, Race, PredictionResult, SeasonInfo } from '../api/client';
+import type {
+  LeaderboardEntry,
+  Race,
+  PredictionResult,
+  SeasonInfo,
+  SeasonProgress,
+} from '../api/client';
 import { api } from '../api/client';
 import LoginButton from '../components/common/LoginButton';
 import PositionChangeIndicator from '../components/prediction/PositionChangeIndicator';
 import ChampionHero from '../components/leaderboard/ChampionHero';
+import SeasonProgressChart from '../components/leaderboard/SeasonProgressChart';
 import type { ChampionEntry } from '../components/leaderboard/ChampionHero';
 import { getSeasonState } from '../utils/timeUtils';
 
-type ViewMode = 'season' | 'race';
+type ViewMode = 'season' | 'race' | 'progress';
 
 const LeaderboardPage: React.FC = () => {
   const { t } = useLanguage();
@@ -58,8 +65,21 @@ const LeaderboardPage: React.FC = () => {
     enabled: viewMode === 'race' && !!selectedRaceId,
   });
 
+  // Championship graph: only fetched once its tab is opened.
+  const {
+    data: seasonProgress,
+    isLoading: isLoadingProgress,
+    isError: isProgressError,
+  } = useQuery<SeasonProgress>({
+    queryKey: ['leaderboard', 'progress'],
+    queryFn: () => api.getSeasonProgress(),
+    enabled: viewMode === 'progress',
+  });
+
   const isLoading =
-    (viewMode === 'season' && isLoadingSeason) || (viewMode === 'race' && isLoadingRace);
+    (viewMode === 'season' && isLoadingSeason) ||
+    (viewMode === 'race' && isLoadingRace) ||
+    (viewMode === 'progress' && isLoadingProgress);
 
   if (isLoadingAuth) {
     return (
@@ -146,7 +166,7 @@ const LeaderboardPage: React.FC = () => {
   const renderPodium = (data: (LeaderboardEntry | PredictionResult)[]) => (
     <ChampionHero
       entries={toChampionEntries(data)}
-      mode={viewMode}
+      mode={viewMode === 'race' ? 'race' : 'season'}
       racesCompleted={completedRaces.length}
       fieldSize={data.length}
     />
@@ -273,6 +293,12 @@ const LeaderboardPage: React.FC = () => {
             >
               {t('leaderboard.raceResults')}
             </button>
+            <button
+              className={`btn ${viewMode === 'progress' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setViewMode('progress')}
+            >
+              {t('leaderboard.progress')}
+            </button>
           </div>
         </div>
       )}
@@ -285,6 +311,22 @@ const LeaderboardPage: React.FC = () => {
           {renderPodium(seasonLeaderboard)}
           {renderLeaderboardTable(seasonLeaderboard)}
         </>
+      ) : viewMode === 'progress' ? (
+        // Without this the tab would render a bar of buttons and nothing underneath when
+        // the request fails: no chart, no explanation.
+        seasonProgress ? (
+          <SeasonProgressChart progress={seasonProgress} currentUserId={user?.id ?? null} />
+        ) : isProgressError ? (
+          <div className="card p-8 text-center max-w-lg mx-auto" data-testid="progress-error">
+            <div className="text-6xl mb-4">⚠️</div>
+            <h3 className="text-lg font-semibold mb-2 text-white">
+              {t('leaderboard.progressErrorTitle')}
+            </h3>
+            <p className="text-slate-400">{t('leaderboard.progressErrorDescription')}</p>
+          </div>
+        ) : (
+          renderEmptyState()
+        )
       ) : (
         <div className="flex gap-8">
           {/* Race Sidebar */}

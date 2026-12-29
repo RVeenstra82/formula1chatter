@@ -169,6 +169,26 @@ export interface LeaderboardEntry {
   totalScore: number;
 }
 
+export interface SeasonProgressRound {
+  round: number;
+  raceId: string;
+  raceName: string;
+  country: string;
+}
+
+export interface SeasonProgressPlayer {
+  userId: number;
+  userName: string;
+  /** Positional: entry `i` is this player's total after `rounds[i]`. */
+  cumulativePoints: number[];
+}
+
+export interface SeasonProgress {
+  season: number;
+  rounds: SeasonProgressRound[];
+  players: SeasonProgressPlayer[];
+}
+
 export interface SprintRace {
   id: string;
   season: number;
@@ -423,6 +443,14 @@ export const api = {
 
   getSeasonLeaderboard: async (season?: number): Promise<LeaderboardEntry[]> => {
     const url = season ? `/predictions/leaderboard?season=${season}` : '/predictions/leaderboard';
+    const response = await apiClient.get(url);
+    return response.data;
+  },
+
+  getSeasonProgress: async (season?: number): Promise<SeasonProgress> => {
+    const url = season
+      ? `/predictions/leaderboard/history?season=${season}`
+      : '/predictions/leaderboard/history';
     const response = await apiClient.get(url);
     return response.data;
   },

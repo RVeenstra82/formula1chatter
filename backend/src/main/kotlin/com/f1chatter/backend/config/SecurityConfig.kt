@@ -52,8 +52,10 @@ class SecurityConfig(
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
                     .requestMatchers("/sprint-predictions/user/**").authenticated()
-                    // Endpoints below expose participant names, so they stay behind login
-                    .requestMatchers("/predictions/leaderboard").authenticated()
+                    // Endpoints below expose participant names, so they stay behind login.
+                    // AntPathMatcher's `/**` also matches the bare path, so this one pattern
+                    // covers /leaderboard as well as /leaderboard/history.
+                    .requestMatchers("/predictions/leaderboard/**").authenticated()
                     .requestMatchers("/predictions/race/*/results").authenticated()
                     .requestMatchers("/sprint-predictions/sprint-race/*/results").authenticated()
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()

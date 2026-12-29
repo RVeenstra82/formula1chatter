@@ -16,6 +16,7 @@ import com.f1chatter.backend.repository.PredictionRepository
 import com.f1chatter.backend.repository.RaceRepository
 import com.f1chatter.backend.repository.UserRepository
 import com.f1chatter.backend.util.F1SeasonUtils
+import com.f1chatter.backend.util.PredictionWindow
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.cache.annotation.CacheEvict
 import org.springframework.data.repository.findByIdOrNull
@@ -302,7 +303,7 @@ class PredictionService(
 
     private companion object {
         /** Predictions close shortly before lights out, see [isPredictionsClosed]. */
-        const val PREDICTION_CUTOFF_MINUTES = 5
+        const val PREDICTION_CUTOFF_MINUTES = PredictionWindow.CUTOFF_MINUTES
 
         const val POINTS_FIRST_PLACE = 5
         const val POINTS_SECOND_PLACE = 3

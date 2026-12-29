@@ -8,6 +8,7 @@ import com.f1chatter.backend.model.User
 import com.f1chatter.backend.repository.SprintPredictionRepository
 import com.f1chatter.backend.repository.SprintRaceRepository
 import com.f1chatter.backend.repository.UserRepository
+import com.f1chatter.backend.util.PredictionWindow
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -174,7 +175,7 @@ class SprintPredictionService(
 
     private companion object {
         /** Predictions close shortly before lights out, see [isSprintPredictionsClosed]. */
-        const val PREDICTION_CUTOFF_MINUTES = 5
+        const val PREDICTION_CUTOFF_MINUTES = PredictionWindow.CUTOFF_MINUTES
 
         const val POINTS_FIRST_PLACE = 5
         const val POINTS_SECOND_PLACE = 3

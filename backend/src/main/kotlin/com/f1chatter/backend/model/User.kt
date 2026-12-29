@@ -61,6 +61,17 @@ data class User(
      */
     val consentGivenAt: Instant? = null,
 
+    /**
+     * Whether we may mail this user a reminder before a prediction deadline.
+     *
+     * Defaults to on: it is a service message about something the account
+     * holder signed up to do, not marketing. Every reminder carries a link
+     * that flips this to false without signing in, and the profile page has
+     * the same switch.
+     */
+    @Column(nullable = false)
+    val raceReminderEmails: Boolean = true,
+
     val createdAt: Instant? = null,
 
     @OneToMany(mappedBy = "user", cascade = [CascadeType.ALL], orphanRemoval = true)

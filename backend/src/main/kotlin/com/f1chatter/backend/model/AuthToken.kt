@@ -16,7 +16,14 @@ import java.time.Instant
 
 enum class AuthTokenType {
     EMAIL_VERIFICATION,
-    PASSWORD_RESET
+    PASSWORD_RESET,
+
+    /**
+     * The unsubscribe link carried by every prediction reminder. Unlike the
+     * two above it is not a way in: redeeming one only ever turns reminder
+     * mail off, so the worst a leaked link can do is stop a mail.
+     */
+    REMINDER_UNSUBSCRIBE
 }
 
 /**

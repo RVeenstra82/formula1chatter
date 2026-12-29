@@ -37,15 +37,6 @@ spring:
   h2:
     console:
       enabled: false
-  session:
-    cookie:
-      name: JSESSIONID
-      path: /
-      http-only: true
-      secure: true
-      same-site: none
-      max-age: 86400
-    timeout: 86400
 
 app:
   frontend-url: https://formula1chatter.vercel.app
@@ -73,6 +64,28 @@ management:
 
 server:
   port: ${PORT:8090}
+
+  # The OAuth2 authorization request lives in the HTTP session, and the browser only returns
+  # here after a detour via facebook.com. That return is a cross-site navigation, so without
+  # SameSite=None the browser may withhold the cookie, Spring cannot match the `state`, and the
+  # login dies somewhere between Facebook and us.
+  #
+  # These belong under server.servlet.session, not under spring.session — the latter configures
+  # Spring Session, which this app does not use, so the whole block was silently ignored. The
+  # symptom was a Set-Cookie carrying neither SameSite nor Max-Age.
+  #
+  # `path` is deliberately left at its default (the /api context path): everything this service
+  # serves lives under /api, so there is nothing for a wider cookie to reach.
+  servlet:
+    session:
+      cookie:
+        name: JSESSIONID
+        http-only: true
+        secure: true
+        same-site: none
+        max-age: 86400
+      timeout: 86400
+
   compression:
     enabled: true
     mime-types: application/json,text/html,text/css,application/javascript

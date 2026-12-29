@@ -255,6 +255,25 @@ export const leaderboard: LeaderboardEntry[] = [
   { userId: 125, userName: 'Fifth Place', profilePictureUrl: null, totalScore: 4 },
 ];
 
+/** Three rounds of the championship graph, matching the totals in `leaderboard`. */
+export const seasonProgress = {
+  season: completedRace.season,
+  rounds: [
+    { round: 1, raceId: '2026-1', raceName: 'Bahrain Grand Prix', country: 'Bahrain' },
+    { round: 2, raceId: '2026-2', raceName: 'Saudi Arabian Grand Prix', country: 'Saudi Arabia' },
+    { round: 3, raceId: '2026-3', raceName: 'Australian Grand Prix', country: 'Australia' },
+  ],
+  players: leaderboard.map((entry) => ({
+    userId: entry.userId,
+    userName: entry.userName,
+    cumulativePoints: [
+      Math.round(entry.totalScore / 3),
+      Math.round((entry.totalScore * 2) / 3),
+      entry.totalScore,
+    ],
+  })),
+};
+
 /** The slice the leaderboard table actually renders (ranks 4 and below). */
 export const leaderboardTableRows = leaderboard.slice(3);
 

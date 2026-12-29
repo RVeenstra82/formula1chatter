@@ -64,16 +64,35 @@ const Score: React.FC<{ value: number; delayMs: number; className: string }> = (
   );
 };
 
+/**
+ * Written out in full rather than built with `champ-ring-${place}`: Tailwind only keeps a
+ * component class it can find literally in the source, so the interpolated silver and bronze
+ * rules were being stripped from the stylesheet and never rendered.
+ */
+const PLACE_CLASSES = {
+  2: {
+    runner: 'champ-runner champ-runner-2',
+    ring: 'champ-ring champ-ring-2',
+    score: 'champ-runner-score champ-runner-score-2',
+  },
+  3: {
+    runner: 'champ-runner champ-runner-3',
+    ring: 'champ-ring champ-ring-3',
+    score: 'champ-runner-score champ-runner-score-3',
+  },
+} as const;
+
 const RunnerUp: React.FC<{ entry: ChampionEntry; place: 2 | 3; mode: 'season' | 'race' }> = ({
   entry,
   place,
   mode,
 }) => {
   const { t } = useLanguage();
+  const classes = PLACE_CLASSES[place];
 
   return (
-    <article className={`champ-runner champ-runner-${place}`}>
-      <div className={`champ-ring champ-ring-${place}`}>
+    <article className={classes.runner}>
+      <div className={classes.ring}>
         <Avatar entry={entry} className="champ-avatar-sm" />
       </div>
       <div className="min-w-0">
@@ -87,11 +106,7 @@ const RunnerUp: React.FC<{ entry: ChampionEntry; place: 2 | 3; mode: 'season' | 
           />
         )}
       </div>
-      <Score
-        value={entry.score}
-        delayMs={place === 2 ? 450 : 600}
-        className={`champ-runner-score champ-runner-score-${place}`}
-      />
+      <Score value={entry.score} delayMs={place === 2 ? 450 : 600} className={classes.score} />
     </article>
   );
 };

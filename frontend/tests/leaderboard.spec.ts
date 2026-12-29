@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures/test';
-import { leaderboard, leaderboardTableRows, testUser } from './fixtures/data';
+import { leaderboard, leaderboardTableRows, seasonProgress, testUser } from './fixtures/data';
 
 test.describe('Season leaderboard', () => {
   test.beforeEach(async ({ loginAs }) => {
@@ -36,6 +36,42 @@ test.describe('Season leaderboard', () => {
 
     const names = await page.getByRole('table').locator('tbody tr td:nth-child(2)').allInnerTexts();
     expect(names.map((n) => n.trim())).toEqual(leaderboardTableRows.map((e) => e.userName));
+  });
+
+  test('the progress tab charts every player and offers the figures as a table', async ({
+    page,
+  }) => {
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+
+    await page.getByRole('button', { name: 'Progress' }).click();
+
+    // One path per player, plus the grid: assert on the data instead, which is
+    // what the table view exposes for exactly this reason.
+    await page.getByText('Show the figures as a table').click();
+
+    const chartTable = page.getByRole('table').last();
+    for (const player of seasonProgress.players) {
+      const row = chartTable.getByRole('row').filter({ hasText: player.userName });
+      await expect(row).toContainText(String(player.cumulativePoints.at(-1)));
+    }
+  });
+
+  test('hovering a table row lifts that player out of the chart', async ({ page }) => {
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Progress' }).click();
+    await page.getByText('Show the figures as a table').click();
+
+    // Only the visible lines; each player also has an invisible wider one for hit testing.
+    const lines = 'g:not(.season-progress-hit) > .recharts-line-curve';
+    const target = seasonProgress.players[1];
+
+    await page.getByRole('row').filter({ hasText: target.userName }).hover();
+
+    await expect
+      .poll(() => page.$$eval(lines, (paths) => paths.map((p) => p.getAttribute('stroke-opacity'))))
+      .toEqual(expect.arrayContaining(['1', '0.12']));
   });
 
   test('a field of three or fewer shows a message instead of an empty table', async ({

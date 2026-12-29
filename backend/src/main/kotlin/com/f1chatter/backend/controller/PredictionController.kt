@@ -4,6 +4,7 @@ import com.f1chatter.backend.config.AuthenticationHelper
 import com.f1chatter.backend.dto.LeaderboardEntryDto
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
+import com.f1chatter.backend.dto.SeasonProgressDto
 import com.f1chatter.backend.service.PredictionService
 import com.f1chatter.backend.service.SeasonResolver
 import org.springframework.http.HttpStatus
@@ -66,6 +67,12 @@ class PredictionController(
         val currentSeason = season ?: seasonResolver.displaySeason()
         val leaderboard = predictionService.getSeasonLeaderboard(currentSeason)
         return ResponseEntity.ok(leaderboard)
+    }
+
+    @GetMapping("/leaderboard/history")
+    fun getSeasonProgress(@RequestParam(required = false) season: Int?): ResponseEntity<SeasonProgressDto> {
+        val currentSeason = season ?: seasonResolver.displaySeason()
+        return ResponseEntity.ok(predictionService.getSeasonProgress(currentSeason))
     }
 
     @GetMapping("/user/{userId}/score")

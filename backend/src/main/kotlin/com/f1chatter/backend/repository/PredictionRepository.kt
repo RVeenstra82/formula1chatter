@@ -37,6 +37,18 @@ interface PredictionRepository : JpaRepository<Prediction, Long> {
     )
     fun getSeasonLeaderboardBeforeRace(season: Int, round: Int): List<UserScoreProjection>
 
+    /**
+     * Every scored prediction of a season, for building the standings after each race.
+     *
+     * `JOIN FETCH` on both sides: the caller walks user and race on every row, and without
+     * it this is one query plus two more per prediction.
+     */
+    @Query(
+        "SELECT p FROM Prediction p JOIN FETCH p.user JOIN FETCH p.race r " +
+            "WHERE r.season = :season AND r.raceCompleted = true"
+    )
+    fun findCompletedPredictionsBySeason(season: Int): List<Prediction>
+
     @Query("SELECT p FROM Prediction p WHERE p.race.season = :season")
     fun findBySeason(season: Int): List<Prediction>
 

@@ -4,6 +4,9 @@ package com.f1chatter.backend.service
 import com.f1chatter.backend.dto.LeaderboardEntryDto
 import com.f1chatter.backend.dto.PredictionDto
 import com.f1chatter.backend.dto.PredictionResultDto
+import com.f1chatter.backend.dto.SeasonProgressDto
+import com.f1chatter.backend.dto.SeasonProgressPlayerDto
+import com.f1chatter.backend.dto.SeasonProgressRoundDto
 import com.f1chatter.backend.exception.PredictionsNotRevealedException
 import com.f1chatter.backend.model.Prediction
 import com.f1chatter.backend.model.Race
@@ -224,6 +227,57 @@ class PredictionService(
 
     fun getUserSeasonScore(userId: Long, season: Int = F1SeasonUtils.getCurrentSeason()): Int {
         return predictionRepository.getTotalScoreByUserIdAndSeason(userId, season)
+    }
+
+    /**
+     * The standings after each completed race, for the championship graph.
+     *
+     * A player who sat a race out keeps the total they already had, so every line runs the
+     * full width of the season instead of breaking wherever someone forgot to predict.
+     * Players come back in final-standings order, so the graph's legend reads like the
+     * leaderboard next to it.
+     */
+    fun getSeasonProgress(season: Int = F1SeasonUtils.getCurrentSeason()): SeasonProgressDto {
+        val predictions = predictionRepository.findCompletedPredictionsBySeason(season)
+
+        // The x-axis comes from the races, not from the predictions: a race nobody predicted
+        // is still a round of the season and has to stay on the axis.
+        val rounds = raceRepository.findBySeason(season)
+            .filter { it.raceCompleted }
+            .sortedBy { it.round }
+            .map {
+                SeasonProgressRoundDto(
+                    round = it.round,
+                    raceId = it.id,
+                    raceName = it.raceName,
+                    country = it.country
+                )
+            }
+
+        if (rounds.isEmpty()) {
+            return SeasonProgressDto(season = season, rounds = emptyList(), players = emptyList())
+        }
+
+        val scoreByUserAndRace = predictions.associate { (it.user.id to it.race.id) to (it.score ?: 0) }
+
+        val players = predictions
+            .map { it.user }
+            .distinctBy { it.id }
+            .map { user ->
+                var running = 0
+                val totals = rounds.map { round ->
+                    running += scoreByUserAndRace[user.id to round.raceId] ?: 0
+                    running
+                }
+                SeasonProgressPlayerDto(
+                    userId = checkNotNull(user.id),
+                    userName = user.name,
+                    cumulativePoints = totals
+                )
+            }
+            .sortedByDescending { it.cumulativePoints.last() }
+
+        return SeasonProgressDto(season = season, rounds = rounds, players = players)
     }
 
     fun getSeasonLeaderboardBeforeRace(raceId: String, season: Int): List<LeaderboardEntryDto> {

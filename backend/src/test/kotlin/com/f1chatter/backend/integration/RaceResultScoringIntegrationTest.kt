@@ -427,6 +427,34 @@ class RaceResultScoringIntegrationTest {
             assertThat(progress.rounds).isEmpty()
             assertThat(progress.players).isEmpty()
         }
+
+        @Test
+        fun `shows the same field as the leaderboard, in the same order`() {
+            // Bob only predicted the race still to come. He stands on the leaderboard with
+            // nothing scored, so the graph has to show him too - as a flat line at zero.
+            val finished = createRace(
+                id = "2026-1",
+                round = 1,
+                completed = true,
+                first = "verstappen",
+                second = "norris",
+                third = "leclerc"
+            )
+            val upcoming = createRace("2026-2", 2, completed = false)
+
+            createPrediction(alice, finished, "verstappen", "norris", "leclerc")
+            predictionService.calculateScores("2026-1")
+            createPrediction(bob, upcoming, "norris", "verstappen", "leclerc")
+
+            val progress = predictionService.getSeasonProgress(2026)
+            val leaderboard = predictionService.getSeasonLeaderboard(2026)
+
+            assertThat(progress.players.map { it.userName })
+                .isEqualTo(leaderboard.map { it.userName })
+            assertThat(progress.rounds.map { it.round }).containsExactly(1)
+            assertThat(progress.players.map { it.cumulativePoints })
+                .containsExactly(listOf(9), listOf(0))
+        }
     }
 
     @Nested

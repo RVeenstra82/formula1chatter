@@ -74,6 +74,33 @@ test.describe('Season leaderboard', () => {
       .toEqual(expect.arrayContaining(['1', '0.12']));
   });
 
+  test('focusing a table row lifts that player out of the chart too', async ({ page }) => {
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Progress' }).click();
+    await page.getByText('Show the figures as a table').click();
+
+    const lines = 'g:not(.season-progress-hit) > .recharts-line-curve';
+    const target = seasonProgress.players[1];
+
+    await page.getByRole('row').filter({ hasText: target.userName }).focus();
+
+    await expect
+      .poll(() => page.$$eval(lines, (paths) => paths.map((p) => p.getAttribute('stroke-opacity'))))
+      .toEqual(expect.arrayContaining(['1', '0.12']));
+  });
+
+  test('the progress tab explains itself when the request fails', async ({ page, api }) => {
+    await api.stub('**/api/predictions/leaderboard/history*', { error: 'boom' }, 500);
+
+    await page.goto('/leaderboard');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: 'Progress' }).click();
+
+    // Not a bare tab bar over nothing: the failure says so.
+    await expect(page.getByTestId('progress-error')).toBeVisible();
+  });
+
   test('a field of three or fewer shows a message instead of an empty table', async ({
     page,
     api,

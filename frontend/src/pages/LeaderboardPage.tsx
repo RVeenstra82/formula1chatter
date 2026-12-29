@@ -66,7 +66,11 @@ const LeaderboardPage: React.FC = () => {
   });
 
   // Championship graph: only fetched once its tab is opened.
-  const { data: seasonProgress, isLoading: isLoadingProgress } = useQuery<SeasonProgress>({
+  const {
+    data: seasonProgress,
+    isLoading: isLoadingProgress,
+    isError: isProgressError,
+  } = useQuery<SeasonProgress>({
     queryKey: ['leaderboard', 'progress'],
     queryFn: () => api.getSeasonProgress(),
     enabled: viewMode === 'progress',
@@ -308,9 +312,21 @@ const LeaderboardPage: React.FC = () => {
           {renderLeaderboardTable(seasonLeaderboard)}
         </>
       ) : viewMode === 'progress' ? (
+        // Without this the tab would render a bar of buttons and nothing underneath when
+        // the request fails: no chart, no explanation.
         seasonProgress ? (
           <SeasonProgressChart progress={seasonProgress} currentUserId={user?.id ?? null} />
-        ) : null
+        ) : isProgressError ? (
+          <div className="card p-8 text-center max-w-lg mx-auto" data-testid="progress-error">
+            <div className="text-6xl mb-4">⚠️</div>
+            <h3 className="text-lg font-semibold mb-2 text-white">
+              {t('leaderboard.progressErrorTitle')}
+            </h3>
+            <p className="text-slate-400">{t('leaderboard.progressErrorDescription')}</p>
+          </div>
+        ) : (
+          renderEmptyState()
+        )
       ) : (
         <div className="flex gap-8">
           {/* Race Sidebar */}

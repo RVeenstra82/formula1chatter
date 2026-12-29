@@ -10,29 +10,25 @@ import {
 } from 'recharts';
 import type { SeasonProgress } from '../../api/client';
 import { useLanguage } from '../../contexts/LanguageContext';
-
-/**
- * Matches the count-up on the champion hero, so the graph and the headline number
- * fill at the same pace.
- */
-const ANIMATION_MS = 1600;
+import { DURATION_MS as ANIMATION_MS } from '../../hooks/useCountUp';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 const COLORS = {
-  /** The signed-in player. Validated against the dark chart surface. */
+  /** The signed-in player. 3.7:1 against the card surface, enough for a graphical object. */
   you: '#e10600',
-  /** Everyone else. Deliberately a context grey, not a series colour of its own. */
-  others: '#64748b',
+  /**
+   * Everyone else. Deliberately a context grey, not a series colour of its own, but a
+   * light enough one to clear 3:1 against the card at the resting opacity below.
+   */
+  others: '#94a3b8',
   grid: '#2d2d44',
-  axis: '#64748b',
+  axis: '#94a3b8',
 };
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
+/** Resting opacity of a grey line: #94a3b8 at 0.6 over #15151e is 3.3:1, just over WCAG 1.4.11. */
+const OTHERS_RESTING_OPACITY = 0.6;
+/** The dimmed state during a hover. Meant to recede; the lifted line carries the meaning. */
+const OTHERS_DIMMED_OPACITY = 0.12;
 
 /** Recharts keys a series by object property, so each player needs a stable key. */
 function seriesKey(userId: number): string {
@@ -52,6 +48,7 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
   const { t } = useLanguage();
   const [hoveredUserId, setHoveredUserId] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = useReducedMotion();
 
   // Recharts does not forward a Line's mouse events to the rendered path, so the hover is
   // delegated from the container and the player read off the hit line's own class.
@@ -63,7 +60,7 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
       const target = event.target as Element | null;
       const hit = target?.closest?.(`.${HIT_CLASS}`);
       const id = hit?.getAttribute('class')?.match(/season-progress-hit-(\d+)/)?.[1];
-      setHoveredUserId(id === undefined || id === null ? null : Number(id));
+      setHoveredUserId(id === undefined ? null : Number(id));
     };
     const onLeave = () => setHoveredUserId(null);
 
@@ -97,7 +94,7 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
     );
   }
 
-  const animate = !prefersReducedMotion();
+  const animate = !reducedMotion;
 
   // Someone who has not predicted this season has no line, so promising one in the
   // legend would send them looking for something that is not there.
@@ -108,7 +105,10 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
       <h2 className="text-lg font-semibold mb-1">{t('leaderboard.progressTitle')}</h2>
       <p className="text-sm text-slate-400 mb-4">{t('leaderboard.progressSubtitle')}</p>
 
-      <div className="h-80 w-full" ref={containerRef}>
+      {/* The <details> table below carries exactly these numbers and is reachable by
+          keyboard, so the SVG is hidden from screen readers rather than read out as a
+          pile of bare axis ticks. */}
+      <div className="h-80 w-full" ref={containerRef} aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 8, left: -16 }}>
             <CartesianGrid stroke={COLORS.grid} strokeDasharray="3 3" vertical={false} />
@@ -150,7 +150,7 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
                   dataKey={seriesKey(player.userId)}
                   name={player.userName}
                   stroke={isYou ? COLORS.you : COLORS.others}
-                  strokeWidth={isHovered || isYou ? 3 : 2}
+                  strokeWidth={isHovered || (isYou && !someoneHovered) ? 3 : 2}
                   strokeOpacity={lineOpacity({ isYou, isHovered, someoneHovered })}
                   dot={false}
                   activeDot={{ r: isYou || isHovered ? 5 : 4, strokeWidth: 0 }}
@@ -196,7 +196,7 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
         <li className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="inline-block w-4 h-0.5 rounded opacity-45"
+            className="inline-block w-4 h-0.5 rounded opacity-60"
             style={{ backgroundColor: COLORS.others }}
           />
           {t('leaderboard.progressOthers')}
@@ -214,9 +214,9 @@ const SeasonProgressChart: React.FC<Props> = ({ progress, currentUserId }) => {
 };
 
 interface TooltipInjectedProps {
-  /** Recharts injects these; its own exported type does not include `label`. */
+  /** Recharts injects these; its own exported type does not include this shape of `payload`. */
   active?: boolean;
-  label?: string | number;
+  payload?: { payload?: { round?: number } }[];
 }
 
 /**
@@ -233,8 +233,10 @@ function lineOpacity({
   someoneHovered: boolean;
 }): number {
   if (isHovered) return 1;
-  if (isYou) return someoneHovered ? 0.5 : 1;
-  return someoneHovered ? 0.12 : 0.45;
+  // The red only just clears 3:1 at full strength, so your own line steps back by losing
+  // weight rather than opacity; fading it would push it under the contrast floor.
+  if (isYou) return 1;
+  return someoneHovered ? OTHERS_DIMMED_OPACITY : OTHERS_RESTING_OPACITY;
 }
 
 /** Lists every player's standing at the hovered race, best first. */
@@ -244,10 +246,13 @@ const ProgressTooltip: React.FC<
     currentUserId: number | null;
     hoveredUserId: number | null;
   }
-> = ({ active, label, progress, currentUserId, hoveredUserId }) => {
+> = ({ active, payload, progress, currentUserId, hoveredUserId }) => {
   if (!active) return null;
 
-  const index = progress.rounds.findIndex((round) => `R${round.round}` === label);
+  // Recharts hands the whole row back, so the round comes off the data rather than out of
+  // the axis label — no rebuilding `R${n}` and comparing strings.
+  const hoveredRound = payload?.[0]?.payload?.round;
+  const index = progress.rounds.findIndex((round) => round.round === hoveredRound);
   if (index < 0) return null;
 
   const round = progress.rounds[index];
@@ -292,14 +297,16 @@ function tooltipRowClass({
   someoneHovered: boolean;
 }): string {
   if (isHovered) return 'text-white font-semibold';
-  if (isYou) return 'text-f1-red font-semibold';
-  return someoneHovered ? 'text-slate-500' : 'text-slate-300';
+  // text-f1-red is 3.3:1 on this surface — fine for a line, under AA for text. red-400 is 5.9:1.
+  if (isYou) return 'text-red-400 font-semibold';
+  return someoneHovered ? 'text-slate-400' : 'text-slate-300';
 }
 
 function tableRowClass({ isYou, isHovered }: { isYou: boolean; isHovered: boolean }): string {
   const base = 'border-t border-f1-border transition-colors';
   if (isHovered) return `${base} bg-f1-surface-elevated text-white`;
-  if (isYou) return `${base} text-f1-red`;
+  // Same reason as above: on the card surface text-f1-red is 3.7:1, text-red-400 is 6.6:1.
+  if (isYou) return `${base} text-red-400`;
   return `${base} text-slate-200`;
 }
 
@@ -341,8 +348,12 @@ const ProgressTable: React.FC<{
               <tr
                 key={player.userId}
                 // Pointing at a row lights up that player's line, and the other way round.
+                // Focus does the same, so tabbing through the table works like hovering it.
+                tabIndex={0}
                 onMouseEnter={() => onHover(player.userId)}
                 onMouseLeave={() => onHover(null)}
+                onFocus={() => onHover(player.userId)}
+                onBlur={() => onHover(null)}
                 className={tableRowClass({
                   isYou: player.userId === currentUserId,
                   isHovered: player.userId === hoveredUserId,

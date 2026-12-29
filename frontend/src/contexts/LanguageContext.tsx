@@ -198,6 +198,9 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.progressYou': 'You',
     'leaderboard.progressOthers': 'Other players',
     'leaderboard.progressTable': 'Show the figures as a table',
+    'leaderboard.progressErrorTitle': 'The graph could not be loaded',
+    'leaderboard.progressErrorDescription':
+      'Something went wrong fetching the season standings. Try again in a moment.',
     'leaderboard.selectRace': 'Select Race',
     'leaderboard.noCompletedRaces': 'No completed races available.',
     'leaderboard.raceNotCompleted': 'This race has not been completed yet.',
@@ -703,6 +706,9 @@ const translations: Record<Language, Record<string, string>> = {
     'leaderboard.progressYou': 'Jij',
     'leaderboard.progressOthers': 'Andere spelers',
     'leaderboard.progressTable': 'Toon de cijfers als tabel',
+    'leaderboard.progressErrorTitle': 'De grafiek kon niet worden geladen',
+    'leaderboard.progressErrorDescription':
+      'Er ging iets mis bij het ophalen van de seizoensstand. Probeer het zo nog eens.',
     'leaderboard.noCompletedRaces': 'Geen voltooide races beschikbaar.',
     'leaderboard.raceNotCompleted': 'Deze race is nog niet voltooid.',
     'leaderboard.change': 'Verandering',

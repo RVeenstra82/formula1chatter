@@ -234,8 +234,8 @@ class PredictionService(
      *
      * A player who sat a race out keeps the total they already had, so every line runs the
      * full width of the season instead of breaking wherever someone forgot to predict.
-     * Players come back in final-standings order, so the graph's legend reads like the
-     * leaderboard next to it.
+     * The field and its order are taken straight from the season leaderboard, so the graph
+     * and the standings beside it always show the same people in the same order.
      */
     fun getSeasonProgress(season: Int = F1SeasonUtils.getCurrentSeason()): SeasonProgressDto {
         val predictions = predictionRepository.findCompletedPredictionsBySeason(season)
@@ -260,22 +260,23 @@ class PredictionService(
 
         val scoreByUserAndRace = predictions.associate { (it.user.id to it.race.id) to (it.score ?: 0) }
 
-        val players = predictions
-            .map { it.user }
-            .distinctBy { it.id }
-            .map { user ->
+        // The field and its order come from the leaderboard, not from the predictions, so the
+        // graph shows exactly the people the standings next to it show, in the same order.
+        // Someone who has only predicted the race still to come stands on the leaderboard with
+        // nothing scored yet; they belong in the graph as a flat line at zero, not missing.
+        val players = getSeasonLeaderboard(season)
+            .map { entry ->
                 var running = 0
                 val totals = rounds.map { round ->
-                    running += scoreByUserAndRace[user.id to round.raceId] ?: 0
+                    running += scoreByUserAndRace[entry.userId to round.raceId] ?: 0
                     running
                 }
                 SeasonProgressPlayerDto(
-                    userId = checkNotNull(user.id),
-                    userName = user.name,
+                    userId = entry.userId,
+                    userName = entry.userName,
                     cumulativePoints = totals
                 )
             }
-            .sortedByDescending { it.cumulativePoints.last() }
 
         return SeasonProgressDto(season = season, rounds = rounds, players = players)
     }

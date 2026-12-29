@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from './useReducedMotion';
 
-const DURATION_MS = 1600;
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
+/**
+ * How long a number takes to count up. Exported because the championship graph fills at
+ * the same pace, and the two drifting apart would be visible on the leaderboard.
+ */
+export const DURATION_MS = 1600;
 
 /**
  * Counts from 0 up to `value` once, starting after `delayMs`.

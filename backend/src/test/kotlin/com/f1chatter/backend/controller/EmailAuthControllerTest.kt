@@ -5,6 +5,7 @@ import com.f1chatter.backend.config.SecurityConfig
 import com.f1chatter.backend.exception.InvalidCredentialsException
 import com.f1chatter.backend.exception.TooManyAttemptsException
 import com.f1chatter.backend.service.EmailAuthService
+import com.f1chatter.backend.service.EmailPreferenceService
 import com.f1chatter.backend.service.JwtService
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -29,6 +30,9 @@ class EmailAuthControllerTest {
 
     @MockitoBean
     private lateinit var emailAuthService: EmailAuthService
+
+    @MockitoBean
+    private lateinit var emailPreferenceService: EmailPreferenceService
 
     // Not used by the controller: it keeps JwtAuthenticationFilter, which
     // SecurityConfig wires in, out of the slice's dependency graph.

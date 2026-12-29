@@ -196,3 +196,39 @@ test.describe('Password recovery', () => {
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   });
 });
+
+test.describe('Unsubscribing from reminder mail', () => {
+  test('nothing is switched off until the button is clicked', async ({ page, api }) => {
+    await api.stub('**/api/auth/unsubscribe-reminders', { message: 'done' });
+    await page.goto('/unsubscribe#token=good-token');
+    await page.waitForLoadState('networkidle');
+
+    // Mail clients and security scanners fetch the links in a message. If
+    // merely opening the page unsubscribed, they would do it for the reader.
+    expect(api.callsTo('/api/auth/unsubscribe-reminders')).toHaveLength(0);
+
+    await page.getByRole('button', { name: 'Turn off reminders' }).click();
+
+    await expect(page.getByText(/no longer receive prediction reminders/i)).toBeVisible();
+    expect(api.callsTo('/api/auth/unsubscribe-reminders')).toHaveLength(1);
+  });
+
+  test('a spent link points at the profile page instead', async ({ page, api }) => {
+    await api.stub(
+      '**/api/auth/unsubscribe-reminders',
+      { error: 'This link is invalid or has expired', code: 'INVALID_TOKEN' },
+      400
+    );
+    await page.goto('/unsubscribe#token=spent-token');
+
+    await page.getByRole('button', { name: 'Turn off reminders' }).click();
+
+    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
+  });
+
+  test('a link without a token offers the profile page', async ({ page }) => {
+    await page.goto('/unsubscribe');
+
+    await expect(page.getByRole('link', { name: 'Go to my profile' })).toBeVisible();
+  });
+});

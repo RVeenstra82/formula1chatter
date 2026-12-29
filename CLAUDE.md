@@ -139,6 +139,27 @@ Predictions are private until nobody can still submit or change one. `Prediction
 ### Background Jobs (DataSyncService)
 Scheduled with `@Scheduled` cron expressions. Syncs races weekly, drivers weekly, processes completed races hourly on Sundays, checks for new season daily.
 
+### Prediction Reminders
+`PredictionReminderService` sweeps every 15 minutes and mails anyone who has
+*not* predicted yet when a deadline falls inside the lead-time window
+(`app.reminder.lead-time-hours`, 3 by default). It asks "is the deadline close?"
+rather than "is it exactly three hours away" on purpose: the backend sleeps on
+Render's free tier, so a late reminder beats none. A `SentReminder` row per
+(user, race) is what stops a second mail — written *before* the send, and
+committed on its own, which is why the sweep is deliberately not
+`@Transactional`.
+
+Unsubscribing works two ways: the switch on the profile page
+(`/users/me/preferences`) and a `REMINDER_UNSUBSCRIBE` token in every mail.
+That token only ever switches mail *off*, lives much longer than a sign-in
+link, and does not invalidate the one from the previous mail. The link opens a
+page with a button rather than acting on load — mail scanners follow links, and
+a GET that changed a setting would unsubscribe the reader for them.
+
+Sprint reminders are written but switched off (`app.reminder.sprint-enabled`)
+until the sprint form on the prediction page actually submits; today it is a
+stub.
+
 ### External API Rate Limiting
 Jolpica API: 3 req/sec with retries. OpenF1 API: 500ms delay between drivers, stops after 2 consecutive errors. Responses are cached in `ApiCache` table.
 

@@ -57,6 +57,10 @@ interface PredictionRepository : JpaRepository<Prediction, Long> {
 
     fun findByUserId(userId: Long): List<Prediction>
 
+    /** Who already predicted this race — the reminder skips exactly these people. */
+    @Query("SELECT p.user.id FROM Prediction p WHERE p.race.id = :raceId")
+    fun findUserIdsByRaceId(raceId: String): List<Long>
+
     @Query("SELECT AVG(p.score) FROM Prediction p WHERE p.score IS NOT NULL")
     fun getAverageScore(): Double?
 }

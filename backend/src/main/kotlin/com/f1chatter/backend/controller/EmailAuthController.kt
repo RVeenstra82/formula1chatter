@@ -6,8 +6,10 @@ import com.f1chatter.backend.dto.LoginRequest
 import com.f1chatter.backend.dto.MessageResponse
 import com.f1chatter.backend.dto.RegisterRequest
 import com.f1chatter.backend.dto.ResetPasswordRequest
+import com.f1chatter.backend.dto.UnsubscribeRequest
 import com.f1chatter.backend.dto.VerifyEmailRequest
 import com.f1chatter.backend.service.EmailAuthService
+import com.f1chatter.backend.service.EmailPreferenceService
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
@@ -26,7 +28,8 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/auth")
 class EmailAuthController(
-    private val emailAuthService: EmailAuthService
+    private val emailAuthService: EmailAuthService,
+    private val emailPreferenceService: EmailPreferenceService
 ) {
 
     @PostMapping("/register")
@@ -53,6 +56,17 @@ class EmailAuthController(
     fun forgotPassword(@Valid @RequestBody request: EmailOnlyRequest): ResponseEntity<MessageResponse> {
         emailAuthService.requestPasswordReset(request.email)
         return ResponseEntity.ok(MessageResponse(CHECK_YOUR_MAILBOX))
+    }
+
+    /**
+     * Turns race reminders off from the link in a reminder mail. Public by
+     * necessity — the point is that it works without signing in — and safe
+     * because the token can only ever switch mail off.
+     */
+    @PostMapping("/unsubscribe-reminders")
+    fun unsubscribeReminders(@Valid @RequestBody request: UnsubscribeRequest): ResponseEntity<MessageResponse> {
+        emailPreferenceService.unsubscribeWithToken(request.token)
+        return ResponseEntity.ok(MessageResponse("You will no longer receive prediction reminders."))
     }
 
     @PostMapping("/reset-password")

@@ -141,6 +141,8 @@ export const test = base.extend<Fixtures & WorkerOptions>({
         // real API answers 404 when you have not.
         await api.stub('**/api/predictions/user/*/race/*', { error: 'Not found' }, 404);
         await api.stub(`**/api/predictions/race/${completedRace.id}/results`, raceResults);
+        // The profile page reads the mail switches on load.
+        await api.stub('**/api/users/me/preferences', { raceReminderEmails: true });
         await api.stub('**/api/stats/overview', statsOverview);
         await api.stub('**/api/stats/driver-performance', { driverStats: [] });
         await api.stub('**/api/stats/constructor-performance', { constructorStats: [] });

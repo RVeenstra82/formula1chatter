@@ -47,7 +47,11 @@ class SecurityConfig(
                         "/auth/verify-email",
                         "/auth/resend-verification",
                         "/auth/forgot-password",
-                        "/auth/reset-password"
+                        "/auth/reset-password",
+                        // Stopping reminder mail must work from the inbox,
+                        // without signing in; the token only ever switches
+                        // mail off, never on.
+                        "/auth/unsubscribe-reminders"
                     ).permitAll()
                     .requestMatchers("/auth/user").authenticated()
                     .requestMatchers("/predictions/user/**").authenticated()
@@ -61,6 +65,9 @@ class SecurityConfig(
                     .requestMatchers(HttpMethod.POST, "/predictions/**").authenticated()
                     .requestMatchers(HttpMethod.POST, "/sprint-predictions/**").authenticated()
                     .requestMatchers(HttpMethod.DELETE, "/users/me").authenticated()
+                    // Everything under /users/me is about the caller's own
+                    // account, so none of it is reachable without a token.
+                    .requestMatchers("/users/me/**").authenticated()
                     // The stats page is gated in the UI; without this the API
                     // still hands out player names and scores to anyone asking.
                     .requestMatchers("/stats/**").authenticated()

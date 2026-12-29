@@ -62,6 +62,30 @@ test.describe('Routing', () => {
     await expect(page.getByRole('heading', { name: testUser.name })).toBeVisible();
   });
 
+  test('the reminder switch on the profile page reflects what the server stored', async ({
+    page,
+    api,
+    loginAs,
+  }) => {
+    await loginAs(testUser);
+    await api.stub('**/api/users/me/preferences', { raceReminderEmails: false });
+    await page.goto('/profile');
+    await page.waitForLoadState('networkidle');
+
+    const reminders = page.getByRole('checkbox', { name: /remind me before a deadline/i });
+    await expect(reminders).not.toBeChecked();
+
+    // The PUT answer, not the click, is what the box follows — otherwise a
+    // failed save would leave a switch that looks flipped but is not.
+    await api.stubMethod('PUT', '**/api/users/me/preferences', { raceReminderEmails: true });
+    // click(), not check(): the box is controlled by the server's answer, so
+    // it does not flip on the click itself and check() would call that a
+    // failure. That lag is the point — see the mutation in ProfilePage.
+    await reminders.click();
+
+    await expect(reminders).toBeChecked();
+  });
+
   test('static pages render their own content', async ({ page }) => {
     await page.goto('/privacy-policy');
     await expect(page.getByRole('heading', { name: /privacy/i }).first()).toBeVisible();

@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Service
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestTemplate
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -33,6 +34,13 @@ class OpenF1ApiService(
     private val baseUrl = "https://api.openf1.org/v1"
 
     /**
+     * The reachability probe. `session_key=latest` always resolves to exactly one session,
+     * which matters because OpenF1 reports an empty result set as a 404 — a probe that can
+     * legitimately come back empty would read as an outage.
+     */
+    private val healthCheckUrl = "$baseUrl/sessions?session_key=latest"
+
+    /**
      * Updates profile pictures for all drivers using OpenF1 API
      */
     fun updateDriverProfilePictures() {
@@ -40,7 +48,9 @@ class OpenF1ApiService(
 
         // Test API connection first
         if (!testApiConnection()) {
-            logger.error { "OpenF1 API connection test failed. Skipping profile picture updates." }
+            logger.error {
+                "OpenF1 API connection test failed ($healthCheckUrl). Skipping profile picture updates."
+            }
             return
         }
 
@@ -89,18 +99,16 @@ class OpenF1ApiService(
     }
 
     /**
-     * Tests the connection to OpenF1 API
+     * Tests the connection to OpenF1 API.
+     *
+     * This used to ask for `/drivers?limit=1`. OpenF1 has no `limit` parameter and reads an
+     * unknown one as a field filter, so it matched no driver and answered 404 — meaning the
+     * check failed on every run and profile pictures were never updated, whatever
+     * `UPDATE_PROFILE_PICTURES_ON_STARTUP` was set to.
+     *
+     * [makeApiRequest] already swallows every failure, so there is nothing left to catch here.
      */
-    private fun testApiConnection(): Boolean {
-        return try {
-            val testUrl = "$baseUrl/drivers?limit=1"
-            val response = makeApiRequest(testUrl, List::class.java)
-            response != null
-        } catch (e: Exception) {
-            logger.error(e) { "Failed to connect to OpenF1 API" }
-            false
-        }
-    }
+    private fun testApiConnection(): Boolean = makeApiRequest(healthCheckUrl, List::class.java) != null
 
     /**
      * Fetches the headshot URL for a specific driver from OpenF1 API
@@ -385,22 +393,29 @@ class OpenF1ApiService(
      * Makes an API request to OpenF1
      */
     private fun <T> makeApiRequest(url: String, responseType: Class<T>): T? {
-        try {
-            logger.debug { "Making API request to: $url" }
+        logger.debug { "Making API request to: $url" }
 
-            val headers = HttpHeaders()
-            headers.set("User-Agent", "F1Chatter/1.0")
+        val headers = HttpHeaders()
+        headers.set("User-Agent", "F1Chatter/1.0")
 
+        return try {
             if (responseType == List::class.java) {
                 @Suppress("UNCHECKED_CAST")
-                return openF1HttpClient.getList(url, headers) as T?
+                openF1HttpClient.getList(url, headers) as T?
+            } else {
+                val entity = HttpEntity<Any>(headers)
+                val response: ResponseEntity<T> = restTemplate.exchange(url, HttpMethod.GET, entity, responseType)
+                if (response.statusCode.is2xxSuccessful) response.body else null
             }
-            val entity = HttpEntity<Any>(headers)
-            val response: ResponseEntity<T> = restTemplate.exchange(url, HttpMethod.GET, entity, responseType)
-            return if (response.statusCode.is2xxSuccessful) response.body else null
+        } catch (e: HttpClientErrorException.NotFound) {
+            // OpenF1 reports an empty result set as a 404, which is routine for a driver it
+            // does not know and is already handled by the caller falling through to the next
+            // lookup. Logging it at ERROR buried the failures that do matter under stacktraces.
+            logger.debug(e) { "OpenF1 has no results for: $url" }
+            null
         } catch (e: Exception) {
             logger.error(e) { "Error making API request to: $url" }
-            return null
+            null
         }
     }
 

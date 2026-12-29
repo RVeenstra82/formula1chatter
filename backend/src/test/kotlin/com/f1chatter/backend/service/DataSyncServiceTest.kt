@@ -185,4 +185,37 @@ class DataSyncServiceTest {
             verify { predictionService.calculateScores("r3") }
         }
     }
+
+    @Nested
+    inner class ProfilePicturesOnStartup {
+
+        /** The flag arrives as an environment string, so the enabled case needs its own instance. */
+        private fun withPicturesEnabled() =
+            DataSyncService(jolpica, openf1, raceRepo, driverRepo, constructorRepo, predictionService, "true")
+
+        @Test
+        fun `updates pictures on a cold start, once the drivers have been imported`() {
+            // The driver count used to be read before the sync that imports them, so on an
+            // empty database it said zero and the pictures were skipped on exactly the run
+            // that needed them most. Two counts here: before the sync, and after.
+            every { raceRepo.findBySeason(any()) } returns emptyList()
+            every { driverRepo.count() } returnsMany listOf(0L, 20L)
+            every { constructorRepo.count() } returns 0L
+
+            withPicturesEnabled().initializeData()
+
+            verify { openf1.updateDriverProfilePictures() }
+        }
+
+        @Test
+        fun `leaves pictures alone when the flag is off`() {
+            every { raceRepo.findBySeason(any()) } returns listOf(pastRace("r1", 1, completed = true))
+            every { driverRepo.count() } returns 20L
+            every { constructorRepo.count() } returns 11L
+
+            service.initializeData()
+
+            verify(exactly = 0) { openf1.updateDriverProfilePictures() }
+        }
+    }
 }

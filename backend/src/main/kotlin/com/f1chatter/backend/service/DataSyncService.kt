@@ -171,7 +171,13 @@ class DataSyncService(
         // This can be controlled via environment variable to avoid startup delays
         val shouldUpdateProfilePictures = updateProfilePicturesOnStartup.toBoolean()
 
-        if (hasDrivers && shouldUpdateProfilePictures) {
+        // Count again rather than reuse `hasDrivers`: that was read before the sync above,
+        // so on an empty database it says zero even though the field has just been
+        // imported. Testing the stale value skipped the pictures on every cold start — and
+        // skipped the log line explaining why, because the `else` branch needs drivers too.
+        val hasDriversAfterSync = driverRepository.count() > 0
+
+        if (hasDriversAfterSync && shouldUpdateProfilePictures) {
             logger.info { "Updating driver profile pictures from OpenF1 API during startup" }
             try {
                 Thread.sleep(BEFORE_PROFILE_PICTURES_DELAY_MS)
@@ -179,7 +185,7 @@ class DataSyncService(
             } catch (e: Exception) {
                 logger.error(e) { "Failed to update driver profile pictures during initialization" }
             }
-        } else if (hasDrivers) {
+        } else if (hasDriversAfterSync) {
             logger.info {
                 "Skipping profile picture updates during startup " +
                     "(set UPDATE_PROFILE_PICTURES_ON_STARTUP=true to enable)"

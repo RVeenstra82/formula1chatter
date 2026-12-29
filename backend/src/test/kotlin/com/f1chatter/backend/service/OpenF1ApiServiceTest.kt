@@ -72,11 +72,44 @@ class OpenF1ApiServiceTest {
 
         val service = service(repo, client)
 
-        // fail connection test: return empty list from wrapper client
+        // An answer with nothing in it: reachable, but no headshot to be had.
         every { client.getList(any(), any()) } returns emptyList()
         // No exception thrown
         service.updateDriverProfilePictures()
         assertNotNull(service)
+    }
+
+    @Test
+    fun `the connection check asks OpenF1 something it can answer`() {
+        // The probe used to be /drivers?limit=1. OpenF1 has no `limit` parameter, read it as
+        // a field filter, matched nothing and answered 404 — so the check failed on every
+        // run and no profile picture was ever updated in production. `session_key=latest`
+        // always resolves to exactly one session, which matters because OpenF1 reports an
+        // empty result set as a 404 rather than an empty list.
+        val repo = mockk<DriverRepository>(relaxed = true)
+        val client = mockk<OpenF1HttpClient>()
+        val urls = mutableListOf<String>()
+
+        every { repo.findAll() } returns emptyList()
+        every { client.getList(capture(urls), any()) } returns listOf(mapOf("session_key" to 1))
+
+        service(repo, client).updateDriverProfilePictures()
+
+        assertEquals("https://api.openf1.org/v1/sessions?session_key=latest", urls.single())
+    }
+
+    @Test
+    fun `a failed connection check stops before the driver lookups`() {
+        val repo = mockk<DriverRepository>(relaxed = true)
+        val client = mockk<OpenF1HttpClient>()
+
+        every { client.getList(any(), any()) } returns null
+
+        service(repo, client).updateDriverProfilePictures()
+
+        // One call, and it was the probe: no point walking the field if OpenF1 is down.
+        verify(exactly = 1) { client.getList(any(), any()) }
+        verify(exactly = 0) { repo.findAll() }
     }
 
     @Test

@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.web.client.RestTemplate
 import java.time.LocalDate
@@ -24,8 +25,8 @@ class OpenF1ApiServiceTest {
         driverRepository = repo,
         restTemplate = rt,
         openF1HttpClient = client,
-        delayBetweenDriversMs = 0,
-        delayBetweenCallsMs = 0,
+        // 0 disables pacing outright, so the tests do not sit out the real two seconds a call.
+        requestsPerMinute = 0,
         maxErrorsBeforeStop = 1
     )
 
@@ -72,11 +73,86 @@ class OpenF1ApiServiceTest {
 
         val service = service(repo, client)
 
-        // fail connection test: return empty list from wrapper client
+        // An answer with nothing in it: reachable, but no headshot to be had.
         every { client.getList(any(), any()) } returns emptyList()
         // No exception thrown
         service.updateDriverProfilePictures()
         assertNotNull(service)
+    }
+
+    @Test
+    fun `the connection check asks OpenF1 something it can answer`() {
+        // The probe used to be /drivers?limit=1. OpenF1 has no `limit` parameter, read it as
+        // a field filter, matched nothing and answered 404 — so the check failed on every
+        // run and no profile picture was ever updated in production. `session_key=latest`
+        // always resolves to exactly one session, which matters because OpenF1 reports an
+        // empty result set as a 404 rather than an empty list.
+        val repo = mockk<DriverRepository>(relaxed = true)
+        val client = mockk<OpenF1HttpClient>()
+        val urls = mutableListOf<String>()
+
+        every { repo.findAll() } returns emptyList()
+        every { client.getList(capture(urls), any()) } returns listOf(mapOf("session_key" to 1))
+
+        service(repo, client).updateDriverProfilePictures()
+
+        assertEquals("https://api.openf1.org/v1/sessions?session_key=latest", urls.single())
+    }
+
+    @Test
+    fun `a driver whose picture we already hold is not asked for again`() {
+        // OpenF1 allows 30 requests a minute and a full walk of the field needs more than
+        // that, so re-asking for a picture already in the database is what used to exhaust
+        // the budget before the field was done.
+        val repo = mockk<DriverRepository>(relaxed = true)
+        val client = mockk<OpenF1HttpClient>()
+        val urls = mutableListOf<String>()
+
+        val held = storedDriver("verstappen", "Max", "Verstappen", "VER")
+        val missing = storedDriver("norris", "Lando", "Norris", "NOR").apply { profilePictureUrl = null }
+        every { repo.findAll() } returns listOf(held, missing)
+        every { client.getList(capture(urls), any()) } returns listOf(
+            mapOf("headshot_url" to "https://example.test/norris.png")
+        )
+
+        service(repo, client).updateDriverProfilePictures()
+
+        // The probe, then one lookup — for Norris, not for Verstappen.
+        assertEquals(2, urls.size)
+        assertTrue(urls.last().contains("last_name=Norris"), "expected a Norris lookup, got ${urls.last()}")
+    }
+
+    @Test
+    fun `force asks again for a picture we already hold`() {
+        val repo = mockk<DriverRepository>(relaxed = true)
+        val client = mockk<OpenF1HttpClient>()
+        val urls = mutableListOf<String>()
+
+        every { repo.findAll() } returns listOf(storedDriver("verstappen", "Max", "Verstappen", "VER"))
+        every { client.getList(capture(urls), any()) } returns listOf(
+            mapOf("headshot_url" to "https://example.test/verstappen.png")
+        )
+
+        service(repo, client).updateDriverProfilePictures(force = true)
+
+        assertTrue(
+            urls.any { it.contains("last_name=Verstappen") },
+            "force should reach OpenF1 for a driver that already has a picture, got $urls"
+        )
+    }
+
+    @Test
+    fun `a failed connection check stops before the driver lookups`() {
+        val repo = mockk<DriverRepository>(relaxed = true)
+        val client = mockk<OpenF1HttpClient>()
+
+        every { client.getList(any(), any()) } returns null
+
+        service(repo, client).updateDriverProfilePictures()
+
+        // One call, and it was the probe: no point walking the field if OpenF1 is down.
+        verify(exactly = 1) { client.getList(any(), any()) }
+        verify(exactly = 0) { repo.findAll() }
     }
 
     @Test

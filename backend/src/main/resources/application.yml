@@ -70,8 +70,9 @@ app:
 openf1:
   api:
     rate-limit:
-      delay-between-drivers-ms: 500
-      delay-between-calls-ms: 200
+      # OpenF1 allows 30 a minute and answers 429 above it. Only the bulk headshot walk
+      # is paced; the race-day driver lookup runs on a request thread and makes one call.
+      requests-per-minute: 30
       max-errors-before-stop: 2
     startup:
       update-profile-pictures: ${UPDATE_PROFILE_PICTURES_ON_STARTUP:false}

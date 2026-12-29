@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Service
+import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestTemplate
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -22,10 +23,8 @@ class OpenF1ApiService(
     private val driverRepository: DriverRepository,
     private val restTemplate: RestTemplate,
     private val openF1HttpClient: OpenF1HttpClient,
-    @param:Value("\${openf1.api.rate-limit.delay-between-drivers-ms:500}")
-    private val delayBetweenDriversMs: Long = DEFAULT_DELAY_BETWEEN_DRIVERS_MS,
-    @param:Value("\${openf1.api.rate-limit.delay-between-calls-ms:200}")
-    private val delayBetweenCallsMs: Long = DEFAULT_DELAY_BETWEEN_CALLS_MS,
+    @param:Value("\${openf1.api.rate-limit.requests-per-minute:30}")
+    private val requestsPerMinute: Int = DEFAULT_REQUESTS_PER_MINUTE,
     @param:Value("\${openf1.api.rate-limit.max-errors-before-stop:5}")
     private val maxErrorsBeforeStop: Int = DEFAULT_MAX_ERRORS_BEFORE_STOP
 ) {
@@ -33,29 +32,50 @@ class OpenF1ApiService(
     private val baseUrl = "https://api.openf1.org/v1"
 
     /**
-     * Updates profile pictures for all drivers using OpenF1 API
+     * OpenF1 allows 30 requests a minute and answers 429 once you pass it. The old pacing —
+     * 200 ms between a driver's lookups, 500 ms between drivers — worked out at roughly 85 a
+     * minute, so a full walk ran out of budget after half a dozen drivers and every lookup
+     * after that failed.
      */
-    fun updateDriverProfilePictures() {
-        logger.info { "Starting to update driver profile pictures from OpenF1 API" }
+    private val minRequestIntervalMs: Long =
+        if (requestsPerMinute > 0) MILLIS_PER_MINUTE / requestsPerMinute else 0L
+
+    private var lastPacedRequestAtMs = 0L
+
+    /**
+     * The reachability probe. `session_key=latest` always resolves to exactly one session,
+     * which matters because OpenF1 reports an empty result set as a 404 — a probe that can
+     * legitimately come back empty would read as an outage.
+     */
+    private val healthCheckUrl = "$baseUrl/sessions?session_key=latest"
+
+    /**
+     * Stores a headshot URL on every driver that has none.
+     *
+     * @param force ask OpenF1 again for drivers whose picture we already hold. Off by
+     *   default: the stored URL is the whole point of storing it, and a full walk costs
+     *   more requests than OpenF1's minute budget allows.
+     */
+    fun updateDriverProfilePictures(force: Boolean = false) {
+        logger.info { "Starting to update driver profile pictures from OpenF1 API (force=$force)" }
 
         // Test API connection first
         if (!testApiConnection()) {
-            logger.error { "OpenF1 API connection test failed. Skipping profile picture updates." }
+            logger.error {
+                "OpenF1 API connection test failed ($healthCheckUrl). Skipping profile picture updates."
+            }
             return
         }
 
-        val drivers = driverRepository.findAll()
+        val allDrivers = driverRepository.findAll()
+        val drivers = if (force) allDrivers else allDrivers.filter { it.profilePictureUrl.isNullOrBlank() }
+        val alreadyHeld = allDrivers.size - drivers.size
         var updatedCount = 0
         var skippedCount = 0
         var errorCount = 0
 
-        for ((index, driver) in drivers.withIndex()) {
+        for (driver in drivers) {
             try {
-                // Add longer delay between drivers to avoid rate limiting
-                if (index > 0) {
-                    Thread.sleep(delayBetweenDriversMs)
-                }
-
                 val headshotUrl = fetchDriverHeadshotUrl(driver)
                 if (headshotUrl != null && headshotUrl != driver.profilePictureUrl) {
                     driver.profilePictureUrl = headshotUrl
@@ -84,23 +104,38 @@ class OpenF1ApiService(
 
         logger.info {
             "Completed updating driver profile pictures. Updated $updatedCount drivers, " +
-                "skipped $skippedCount drivers, errors: $errorCount"
+                "no headshot for $skippedCount drivers, already held for $alreadyHeld, errors: $errorCount"
         }
     }
 
     /**
-     * Tests the connection to OpenF1 API
+     * Spaces out the headshot lookups so a full walk stays inside OpenF1's minute budget.
+     *
+     * Only the bulk walk goes through here. The race-day driver lookup sits on a request
+     * thread, where a wait of a second or two would be felt by whoever is opening the page,
+     * and it makes a single call rather than three per driver.
      */
-    private fun testApiConnection(): Boolean {
-        return try {
-            val testUrl = "$baseUrl/drivers?limit=1"
-            val response = makeApiRequest(testUrl, List::class.java)
-            response != null
-        } catch (e: Exception) {
-            logger.error(e) { "Failed to connect to OpenF1 API" }
-            false
+    @Synchronized
+    private fun pacedRequest(url: String): List<*>? {
+        val waitMs = lastPacedRequestAtMs + minRequestIntervalMs - System.currentTimeMillis()
+        if (waitMs > 0) {
+            Thread.sleep(waitMs)
         }
+        lastPacedRequestAtMs = System.currentTimeMillis()
+        return makeApiRequest(url, List::class.java)
     }
+
+    /**
+     * Tests the connection to OpenF1 API.
+     *
+     * This used to ask for `/drivers?limit=1`. OpenF1 has no `limit` parameter and reads an
+     * unknown one as a field filter, so it matched no driver and answered 404 — meaning the
+     * check failed on every run and profile pictures were never updated, whatever
+     * `UPDATE_PROFILE_PICTURES_ON_STARTUP` was set to.
+     *
+     * [makeApiRequest] already swallows every failure, so there is nothing left to catch here.
+     */
+    private fun testApiConnection(): Boolean = makeApiRequest(healthCheckUrl, List::class.java) != null
 
     /**
      * Fetches the headshot URL for a specific driver from OpenF1 API
@@ -124,18 +159,15 @@ class OpenF1ApiService(
             "?first_name=${driver.givenName.urlEncoded()}&last_name=${driver.familyName.urlEncoded()}"
         logger.debug { "Searching for driver by name: ${driver.givenName} ${driver.familyName}" }
 
-        return makeApiRequest(url, List::class.java)
+        return pacedRequest(url)
             ?.firstOrNull()
             .headshotUrl()
             ?.also { logger.debug { "Found headshot URL for ${driver.familyName} by name: $it" } }
     }
 
     private fun headshotByLastName(driver: Driver): String? {
-        // Add delay between API calls for the same driver
-        Thread.sleep(delayBetweenCallsMs)
-
         logger.debug { "Searching for driver by last name only: ${driver.familyName}" }
-        val response = makeApiRequest("$baseUrl/drivers?last_name=${driver.familyName.urlEncoded()}", List::class.java)
+        val response = pacedRequest("$baseUrl/drivers?last_name=${driver.familyName.urlEncoded()}")
 
         // Find the best match by comparing first names
         return response
@@ -149,7 +181,7 @@ class OpenF1ApiService(
         val driverNumber = driver.permanentNumber?.toIntOrNull() ?: return null
 
         logger.debug { "Fallback: searching for driver by permanent number: $driverNumber" }
-        return makeApiRequest("$baseUrl/drivers?driver_number=$driverNumber", List::class.java)
+        return pacedRequest("$baseUrl/drivers?driver_number=$driverNumber")
             ?.firstOrNull()
             .headshotUrl()
             ?.also { logger.debug { "Found headshot URL for ${driver.familyName} by permanent number: $it" } }
@@ -385,28 +417,37 @@ class OpenF1ApiService(
      * Makes an API request to OpenF1
      */
     private fun <T> makeApiRequest(url: String, responseType: Class<T>): T? {
-        try {
-            logger.debug { "Making API request to: $url" }
+        logger.debug { "Making API request to: $url" }
 
-            val headers = HttpHeaders()
-            headers.set("User-Agent", "F1Chatter/1.0")
+        val headers = HttpHeaders()
+        headers.set("User-Agent", "F1Chatter/1.0")
 
+        return try {
             if (responseType == List::class.java) {
                 @Suppress("UNCHECKED_CAST")
-                return openF1HttpClient.getList(url, headers) as T?
+                openF1HttpClient.getList(url, headers) as T?
+            } else {
+                val entity = HttpEntity<Any>(headers)
+                val response: ResponseEntity<T> = restTemplate.exchange(url, HttpMethod.GET, entity, responseType)
+                if (response.statusCode.is2xxSuccessful) response.body else null
             }
-            val entity = HttpEntity<Any>(headers)
-            val response: ResponseEntity<T> = restTemplate.exchange(url, HttpMethod.GET, entity, responseType)
-            return if (response.statusCode.is2xxSuccessful) response.body else null
+        } catch (e: HttpClientErrorException.NotFound) {
+            // OpenF1 reports an empty result set as a 404, which is routine for a driver it
+            // does not know and is already handled by the caller falling through to the next
+            // lookup. Logging it at ERROR buried the failures that do matter under stacktraces.
+            logger.debug(e) { "OpenF1 has no results for: $url" }
+            null
         } catch (e: Exception) {
             logger.error(e) { "Error making API request to: $url" }
-            return null
+            null
         }
     }
 
     private companion object {
-        const val DEFAULT_DELAY_BETWEEN_DRIVERS_MS = 500L
-        const val DEFAULT_DELAY_BETWEEN_CALLS_MS = 200L
+        const val MILLIS_PER_MINUTE = 60_000L
+
+        /** OpenF1's documented ceiling, quoted back in its own 429 body. */
+        const val DEFAULT_REQUESTS_PER_MINUTE = 30
         const val DEFAULT_MAX_ERRORS_BEFORE_STOP = 5
 
         /** OpenF1 broadcast names fall back to a three-letter code. */
